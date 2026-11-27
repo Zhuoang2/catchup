@@ -5,7 +5,9 @@ OpenAI-compatible model (DeepSeek is tested) or Anthropic, then add the sites an
 follow. The main screen, Latest, shows your newest saved digest and a Generate
 digest button. CatchUp collects what is new since each source's last successful
 check and writes a topic-grouped digest with links to the originals. Older
-digests stay available in History.
+digests stay available in History. Bookmark or like the items in a digest's
+topics, or rate their summaries; bookmarked items are listed under Bookmarks,
+linked from History.
 
 The project is under active development. Requirements live in
 `openspec/specs/`; completed changes are in `openspec/changes/archive/`.
@@ -198,6 +200,9 @@ CatchUp does not log in to X on your behalf.
 
 Collected content is sent to the configured model provider. Self-hosting
 does not keep that content local if you choose a cloud provider.
+
+Bookmarks, likes, ratings, and notes stay in CatchUp's local database.
+They are never sent to the model provider, and they do not change later digests.
 
 Chosen digest images load directly from their source sites when a digest is
 shown, including the latest digest on the home page. This contacts those
@@ -702,9 +707,9 @@ For website items, CatchUp reads related links and author replies from public pa
 only. Context fetches honor each site's robots.txt, including the sites that
 links redirect to.
 When a site's robots.txt cannot be read because of a server error or a network failure, CatchUp skips that site's linked pages and author replies for that run.
-`CATCHUP_LINKS_PER_ITEM` (default 8) limits linked pages per item.
+`CATCHUP_LINKS_PER_ITEM` (default 8) limits linked pages per item (twice that at Deep).
 `CATCHUP_CONTEXT_FETCHES_PER_RUN` (default 60) limits requests per run
-(including robots.txt).
+(including robots.txt; twice that at Deep).
 CatchUp reads linked pages for up to 4 items at the same time, and keeps
 requests to one host at least 1 second apart. While it reads them, the run
 shows how many pages it has read, out of the pages it can still read within
@@ -713,7 +718,7 @@ Set `CATCHUP_AUTHOR_REPLIES` (default on) to `0`, `false`, or `no` to turn off
 author-reply fetching. Pages that cannot be read are skipped without failing
 the digest.
 
-Settings → Digest → **Linked pages** chooses how much of this a run reads. **Normal**, the default, reads up to `CATCHUP_LINKS_PER_ITEM` links per item, and author replies. **Shallow** reads up to 3 links per item, or fewer when `CATCHUP_LINKS_PER_ITEM` is lower, and author replies. **Off** sends no context request at all, so no linked pages or author replies are read; replies saved with a page from the browser, or kept from a followed X account's thread, are still used. Every level keeps the per-run limit. A run uses the level saved when it starts.
+Settings → Digest → **Linked pages** chooses how much of this a run reads. **Normal**, the default, reads up to `CATCHUP_LINKS_PER_ITEM` links per item, and author replies. **Shallow** reads up to 3 links per item, or fewer when `CATCHUP_LINKS_PER_ITEM` is lower, and author replies. **Deep** reads up to twice `CATCHUP_LINKS_PER_ITEM` links per item, keeps up to 6,000 characters of each page and 32,000 per item, and allows twice `CATCHUP_CONTEXT_FETCHES_PER_RUN` requests per run; author replies are read as at Normal. **Off** sends no context request at all, so no linked pages or author replies are read; replies saved with a page from the browser, or kept from a followed X account's thread, are still used. Shallow and Normal keep the per-run limit. A run uses the level saved when it starts. Deep's larger context leaves less of each summary request for the item's own text, so long items are summarized in more parts; with a small model, prefer Normal or Shallow.
 
 Feed documents may be up to `CATCHUP_MAX_FEED_BYTES` (default 33554432,
 32 MiB). Articles and transcripts remain limited to 5 MiB. Text longer

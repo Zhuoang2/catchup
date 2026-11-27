@@ -795,3 +795,49 @@ Status values: **proposed** (recommended, awaiting user confirmation), **accepte
   - Whether the model follows the limit is known only from the user's own runs (design D7). The tests show that the instructions and limits reach the model, and that any answer is saved as before.
   - Topics may become broad, such as one "AI" topic for model, chip, and policy news.
   - The input of the combining call stays unbounded on small context windows, as before. The item counts add about 12 characters per batch topic.
+
+## D-044 Add a Deep level to Linked pages: twice Normal's links, caps, and per-run limit — accepted (2026-11-25)
+
+- **Decision** (recommended in the design's U1–U4; awaiting the user's plan approval).
+  - **Deep**, a fourth level of the "Linked pages" choice (D-042), reads up to twice `CATCHUP_LINKS_PER_ITEM` related links per item (16 by default), keeps up to 6,000 characters of each page and 32,000 per item, and allows twice `CATCHUP_CONTEXT_FETCHES_PER_RUN` context requests per run (120 by default). Author replies are read as at Normal. It is deterministic and gathered before the summaries; no model call is added.
+  - Off, Shallow, and Normal do not change; Normal stays the default, and the environment settings still set Normal.
+  - No migration: the stored level is a string. The preferences API adds `"deep"` to `link_depth_pages` and a read-only `deep_context_fetches_per_run`.
+  - Settings shows "Deep — up to 16 pages per item", and one note for every level names Deep's 6,000 characters and 120 requests.
+
+  Planned as the lean OpenSpec change `add-deep-link-level` (issue #54; the PR closes it).
+- **Why.** The user asked for a choice between deep and shallow reading on 2026-10-19 (#54). D-042 shipped Off, Shallow, and Normal and left Deep for its own change. Normal's 16,000-character cap already stops at 6 full pages, so only larger caps let a level read more.
+- **Alternatives:**
+  - **Model-picked links** (#48's Proposal 2, the sketch in the issue; design U1 B). Rejected for this change: an extra model call per item with links and a nondeterministic choice (D-020's reasons); it needs its own research.
+  - **Following links found on linked pages** (U1 C). Rejected: the pass stores no links of linked pages, and whole pages need new link rules.
+  - **More pages with the same 3,000-character cut and a 48,000 cap** (U2 B), or **twice the links only** (U2 C). The first makes larger requests without reading more of any page; the second reads no more than Normal, because of the 16,000 cap.
+  - **The same per-run limit as Normal** (U3 B). Rejected: a large run would spend the limit on its first items.
+  - **A note that follows the selected level** (U4 B), or **Deep's per-page number in its label** (U4 C). Rejected: the user should see Deep's cost before choosing it, and the other labels name only pages.
+  - **New environment settings for Deep.** Rejected: more knobs, and Deep could read less than a raised Normal.
+- **Consequences:**
+  - A summary request at Deep can carry up to 16,000 more characters of context, so long items are summarized in more parts; the README advises Normal or Shallow on a small model.
+  - A run's context pass can take about twice as long at Deep.
+  - An older image cannot save Settings while Deep is stored, until the user chooses another level.
+
+## D-045 Bookmark, like, and rate the summary of digest items, recorded only — accepted (2026-11-25)
+
+- **Decision** (recommended options of U1–U7 in the design; awaiting the user's choice).
+  - **What is marked.** An item as it appears in one saved digest, in a topic, also when its summary is unavailable. Creator updates get no marks. An item is delivered in one digest only, so its marks are never split.
+  - **Marks.** Bookmark and Like, two independent toggles with no negative counterpart; and feedback on the summary: Good or Poor, with an optional note of up to 500 characters, saved from a small panel.
+  - **Where.** A Bookmarks screen at `/bookmarks`, linked from History, newest bookmark first. The navigation keeps its four items. Removing a bookmark there keeps the entry until the screen is opened again.
+  - **Record only.** Marks change nothing in later runs and are never sent to the model provider. #10 decides how ratings and notes are exported.
+  - **Storage.** A table `digest_item_marks` (migration `0012_digest_item_marks`), one row per marked digest item, removed by the database together with its digest item: by "Delete all X data", and when a digest is left empty. Deleting a source keeps them, like the digest itself.
+
+  Planned as the lean OpenSpec change `add-item-bookmarks-and-feedback` (issue #8), in parallel with D-044 (#54's Deep level), whose entry goes before this one.
+- **Why.** The proposal promised bookmarks, likes, and feedback after the core flow (`docs/proposal.md:42`, handoff §3). Summary feedback is also the first real-user signal on summary quality for #10.
+- **Alternatives:**
+  - **Mark the stored item instead of its digest appearance** (U1 B). Rejected as the recommendation: marks would be lost when the source is deleted, and the rated summary could differ from the saved one.
+  - **Bookmark on Creator updates entries** (U1 C). Offered to the user.
+  - **Bookmark only, or Like and Dislike** (U2 B, C). Offered to the user. One mixes interest with summary quality; the other adds a signal nothing uses yet.
+  - **Inline Good and Poor buttons, or fixed reasons for Poor** (U3 B, C). Offered to the user.
+  - **A fifth navigation item, or a History filter** (U4 B, C). Offered to the user. A fifth item probably does not fit one row at 320 px.
+  - **A feedback export now, or marks that reorder later digests** (U5 B, C). Offered to the user. The second overlaps #9.
+  - **Columns on `digest_items`.** Rejected: the snapshot table would then hold more than the run saved.
+- **Consequences:**
+  - Every topic item gets three small controls, and the reading layout places them under the title in wide windows.
+  - Notes are personal text in the local database and its backups. They are deleted with their item, and never logged.
+  - A downgrade below `0012_digest_item_marks` drops every mark.

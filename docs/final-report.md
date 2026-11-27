@@ -71,10 +71,10 @@ CatchUp is one program on the user's computer: a web app, a background run that 
 | Model settings (OpenAI-compatible, Anthropic, Reasoning) | [[REFRESH: status at the freeze]] | key stored encrypted, shown by its last four characters |
 | Sources: feeds, Bluesky, Mastodon, podcasts, YouTube, X, Bilibili via RSSHub | [[REFRESH: status at the freeze]] | Reddit ended its feeds on 2026-11-13; YouTube captions are opt-in because YouTube's terms do not allow automated access |
 | Digest run, topics, Latest, History | [[REFRESH: status at the freeze]] | |
-| Linked pages and author replies (Off, Shallow, Normal, Deep) | [[REFRESH: status at the freeze, including whether Deep (#54) merged]] | |
+| Linked pages and author replies (Off, Shallow, Normal, Deep) | [[REFRESH: status at the freeze]] | Deep reads twice Normal's links and limits (D-044) |
 | Images from source sites, with captions | [[REFRESH: status at the freeze]] | never shown from addresses on the local network (D-033) |
 | Browser extension (Chrome, Edge) | [[REFRESH: status at the freeze]] | installed by hand |
-| Bookmarks, likes, and feedback (#8) | [[REFRESH: status at the freeze (#8)]] | |
+| Bookmarks, likes, and feedback (#8) | [[REFRESH: status at the freeze]] | recorded only; never sent to the model (D-045) |
 | Top-N items (#9) | [[REFRESH: status at the freeze (#9)]] | |
 
 [[REFRESH: two or three screenshots from the demo instance at the frozen commit, saved in `assets/final/`: Latest digest; a run in progress; Settings or the extension]]

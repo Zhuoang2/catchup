@@ -35,6 +35,9 @@ With one person and two coding agents, communicating context meant writing it on
 4. **Fixed reviews and gates.** Every Droid run gets a bug review and an independent spec review (D-016); findings are sorted and fix rounds limited (D-023); work stops for the user only at plan approval and merge approval (D-035).
 5. **A written trail.** [[REFRESH: counts of decisions, requirement changes (dated and "before 2026-10-01"), and dated AI usage log entries]] record why things changed.
 
+![From the user's words to merged code](../assets/final/context-pipeline.png)
+**Figure 1.** [[REFRESH: render `assets/final/context-pipeline.html` to `assets/final/context-pipeline.png`]] How one change moves from the user's words to merged code. The user is asked only at the two approvals; a review sends confirmed defects back to Droid.
+
 **Requirements that changed.** "What is new" was made concrete with a run-by-run table when the user asked (2026-10-02); it decided the data model, and in the same review the user rejected a 50-item cap and asked for a "top N" option (#9). Real digests had many one-item topics, so grouping now asks for fewer, broader topics (#32, D-043). The user asked for deep or shallow reading of linked pages (2026-10-19), which became the Linked pages setting (D-042)[[REFRESH: ", with a Deep level (D-044)" if #54's Deep level merged]].
 
 ### How the instructions changed: six real prompts
@@ -53,7 +56,7 @@ With one person and two coding agents, communicating context meant writing it on
 CatchUp is one program on the user's computer: a web app, a background run that collects and summarizes, and a database that keeps every digest. This section shows how the parts fit and which decisions shaped them.
 
 ![CatchUp architecture](../assets/final/catchup-architecture.png)
-**Figure 1.** [[REFRESH: render `assets/final/catchup-architecture.html` to `assets/final/catchup-architecture.png` and check that it matches the frozen commit]] The numbers match the steps below.
+**Figure 2.** [[REFRESH: render `assets/final/catchup-architecture.html` to `assets/final/catchup-architecture.png` and check that it matches the frozen commit]] The numbers match the steps below.
 
 **Architecture.** One FastAPI process serves the JSON API and the built React app and stores everything in SQLite. It runs from source or as one Docker image and answers only requests addressed to the user's own computer; there are no accounts. The installable web app has five screens: Latest, Sources, History, a digest view, and Settings. A Chrome and Edge extension follows the current site or saves the current page for the next digest, with a token from Settings.
 

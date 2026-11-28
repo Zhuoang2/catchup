@@ -1,0 +1,111 @@
+<!doctype html>
+<!--
+  Pipeline figure for docs/final-report.md, section 1: how a change moves from the user's words to merged code.
+  Same style as catchup-architecture.html. Render at twice the size (3200 x 1420) with a local Chrome, from the repository root:
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu --hide-scrollbars \
+      --force-device-scale-factor=2 --window-size=1600,710 \
+      --screenshot="$PWD/assets/final/context-pipeline.png" "file://$PWD/assets/final/context-pipeline.html"
+-->
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: #ffffff; }
+  body { width: 1600px; height: 710px; font-family: "Roboto", "Helvetica Neue", Arial, sans-serif; }
+  svg text { font-family: inherit; }
+</style></head>
+<body>
+<svg width="1600" height="710" viewBox="0 0 1600 710" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1597a6"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #1f3b63; stroke-width: 2.5; }
+      .soft { fill: #f3f8fb; stroke: #9db7cc; stroke-width: 2; }
+      .title { font-size: 25px; font-weight: 700; fill: #1f3b63; }
+      .label { font-size: 19px; fill: #3a4a5c; }
+      .center { text-anchor: middle; }
+      .tag { font-size: 17px; font-weight: 700; fill: #1597a6; letter-spacing: 1px; }
+      .who { font-size: 15px; font-weight: 700; fill: #1597a6; letter-spacing: 1px; text-anchor: end; }
+      .link { stroke: #1597a6; stroke-width: 2.5; fill: none; }
+      .aux { stroke: #9db7cc; stroke-width: 2; fill: none; stroke-dasharray: 7 5; }
+      .note { font-size: 17px; fill: #1597a6; }
+      .gate { fill: #1597a6; }
+      .gatetext { font-size: 22px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <!-- The user's lane -->
+  <text x="40" y="40" class="tag">THE USER</text>
+  <rect x="40" y="56" width="245" height="120" rx="14" class="box"/>
+  <text x="62" y="94" class="title">The user</text>
+  <text x="62" y="128" class="label">Asks in chat</text>
+  <text x="62" y="156" class="label">Issues on the board</text>
+
+  <rect x="310" y="86" width="190" height="60" rx="30" class="gate"/>
+  <text x="405" y="124" class="gatetext">Plan approval</text>
+  <rect x="1100" y="86" width="190" height="60" rx="30" class="gate"/>
+  <text x="1195" y="124" class="gatetext">Merge approval</text>
+
+  <text x="800" y="110" class="note center">Between the two approvals, the agents</text>
+  <text x="800" y="136" class="note center">work without asking (D-035)</text>
+
+  <!-- The agents' lane -->
+  <text x="40" y="222" class="tag">THE AGENTS</text>
+
+  <rect x="40" y="240" width="335" height="180" rx="14" class="box"/>
+  <text x="62" y="280" class="title">Plan</text>
+  <text x="355" y="280" class="who">CLAUDE CODE</text>
+  <text x="62" y="316" class="label">Research and proposals</text>
+  <text x="62" y="344" class="label">Spec rules and scenarios</text>
+  <text x="62" y="372" class="label">tasks.md names each test</text>
+  <text x="62" y="400" class="label">A fresh sub-agent checks it</text>
+
+  <rect x="435" y="240" width="335" height="180" rx="14" class="box"/>
+  <text x="457" y="280" class="title">Build</text>
+  <text x="750" y="280" class="who">FACTORY DROID</text>
+  <text x="457" y="316" class="label">Its own git worktree</text>
+  <text x="457" y="344" class="label">Failing test first (tdd)</text>
+  <text x="457" y="372" class="label">Commits each task group</text>
+  <text x="457" y="400" class="label">Stops if the plan is wrong</text>
+
+  <rect x="830" y="240" width="335" height="180" rx="14" class="box"/>
+  <text x="852" y="280" class="title">Review</text>
+  <text x="1145" y="280" class="who">CLAUDE CODE</text>
+  <text x="852" y="316" class="label">/code-review of the diff</text>
+  <text x="852" y="344" class="label">Independent spec check</text>
+  <text x="852" y="372" class="label">Named mutations</text>
+  <text x="852" y="400" class="label">Docker smoke, live check</text>
+
+  <rect x="1225" y="240" width="335" height="180" rx="14" class="box"/>
+  <text x="1247" y="280" class="title">Ship</text>
+  <text x="1540" y="280" class="who">GITHUB</text>
+  <text x="1247" y="316" class="label">Archive into the specs</text>
+  <text x="1247" y="344" class="label">PR closes the issue</text>
+  <text x="1247" y="372" class="label">CI: tests, build, smoke</text>
+  <text x="1247" y="400" class="label">The user merges</text>
+
+  <!-- Flow -->
+  <path d="M230 176 V238" class="link" marker-end="url(#arrow)"/>
+  <path d="M340 240 V148" class="link" marker-end="url(#arrow)"/>
+  <path d="M500 116 H560 V238" class="link" marker-end="url(#arrow)"/>
+  <path d="M770 330 H828" class="link" marker-end="url(#arrow)"/>
+  <path d="M1050 240 V116 H1098" class="link" marker-end="url(#arrow)"/>
+  <path d="M1290 116 H1350 V238" class="link" marker-end="url(#arrow)"/>
+
+  <!-- Fix rounds -->
+  <path d="M997 420 V462 H602 V422" class="link" marker-end="url(#arrow)"/>
+  <text x="800" y="490" class="note center">Fix round for confirmed defects; one by default (D-023)</text>
+
+  <!-- Shared instructions and the written trail -->
+  <path d="M200 528 V422" class="aux" marker-end="url(#arrow)"/>
+  <path d="M480 528 V422" class="aux" marker-end="url(#arrow)"/>
+  <path d="M1110 528 V422" class="aux" marker-end="url(#arrow)"/>
+  <rect x="40" y="530" width="1520" height="70" rx="14" class="soft"/>
+  <text x="62" y="573" class="title">AGENTS.md</text>
+  <text x="250" y="573" class="label">One instruction file for both agents (D-002): scope, decisions, commands, rules, what never to touch</text>
+
+  <rect x="40" y="620" width="1520" height="70" rx="14" class="soft"/>
+  <text x="62" y="663" class="title">Written trail</text>
+  <text x="250" y="663" class="label">Decision log · requirements changes · AI usage log, with real prompts · test report for each change</text>
+</svg>
+</body></html>

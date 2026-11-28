@@ -38,7 +38,7 @@ With one person and two coding agents, communicating context meant writing it on
 ![From the user's words to merged code](../assets/final/context-pipeline.png)
 **Figure 1.** [[REFRESH: render `assets/final/context-pipeline.html` to `assets/final/context-pipeline.png`]] How one change moves from the user's words to merged code. The user is asked only at the two approvals; a review sends confirmed defects back to Droid.
 
-**Requirements that changed.** "What is new" was made concrete with a run-by-run table when the user asked (2026-10-02); it decided the data model, and in the same review the user rejected a 50-item cap and asked for a "top N" option (#9). Real digests had many one-item topics, so grouping now asks for fewer, broader topics (#32, D-043). The user asked for deep or shallow reading of linked pages (2026-10-19), which became the Linked pages setting (D-042)[[REFRESH: ", with a Deep level (D-044)" if #54's Deep level merged]].
+**Requirements that changed.** "What is new" was made concrete with a run-by-run table when the user asked (2026-10-02); it decided the data model, and in the same review the user rejected a 50-item cap and asked for a "top N" option (#9), which became "Items to show": each summary also rates its item from 1 to 5, and a digest can show only its most important items (D-046). Real digests had many one-item topics, so grouping now asks for fewer, broader topics (#32, D-043). The user asked for deep or shallow reading of linked pages (2026-10-19), which became the Linked pages setting (D-042), with a Deep level (D-044).
 
 ### How the instructions changed: six real prompts
 
@@ -63,8 +63,8 @@ CatchUp is one program on the user's computer: a web app, a background run that 
 **A digest run.**
 
 1. **Generate.** A background thread runs the digest, one run at a time, while the page shows the stages and each source's result.
-2. **Collect and gather context.** Each source is checked: site, blog, Bluesky, and Mastodon feeds; podcasts with published transcripts; YouTube channels (captions only on opt-in); X accounts through the X API with the user's own token; Bilibili through the user's own RSSHub; and pages saved with the extension. For website items the run also reads linked pages and the author's replies, at the level chosen in Settings (Off, Shallow, Normal[[REFRESH: ", or Deep" if #54's Deep level merged]]). Requests to sources and pages go through `safe_fetch`: public addresses only, checked again at connection time, robots.txt for context pages, size and time limits, and spacing per host (opt-in YouTube captions use their own library, with spacing only).
-3. **Summarize and group (model).** Each item is summarized from its text, transcript, or captions, with up to three images from its page, and the summaries are grouped into topics. The model client uses the OpenAI-compatible format (DeepSeek tested) or Anthropic's Messages API through the official SDK, with the user's key and a Reasoning setting (Provider default, Low, Off).
+2. **Collect and gather context.** Each source is checked: site, blog, Bluesky, and Mastodon feeds; podcasts with published transcripts; YouTube channels (captions only on opt-in); X accounts through the X API with the user's own token; Bilibili through the user's own RSSHub; and pages saved with the extension. For website items the run also reads linked pages and the author's replies, at the level chosen in Settings (Off, Shallow, Normal, or Deep). Requests to sources and pages go through `safe_fetch`: public addresses only, checked again at connection time, robots.txt for context pages, size and time limits, and spacing per host (opt-in YouTube captions use their own library, with spacing only).
+3. **Summarize and group (model).** Each item is summarized from its text, transcript, or captions, with up to three images from its page, and rated from 1 to 5 for importance in the same call; the summaries are grouped into topics. The model client uses the OpenAI-compatible format (DeepSeek tested) or Anthropic's Messages API through the official SDK, with the user's key and a Reasoning setting (Provider default, Low, Off).
 4. **Save.** The digest is saved as an unchangeable snapshot, and its items are marked delivered in the same transaction, so a failed run loses nothing.
 
 **What works at the freeze.**
@@ -78,7 +78,7 @@ CatchUp is one program on the user's computer: a web app, a background run that 
 | Images from source sites, with captions | [[REFRESH: status at the freeze]] | never shown from addresses on the local network (D-033) |
 | Browser extension (Chrome, Edge) | [[REFRESH: status at the freeze]] | installed by hand |
 | Bookmarks, likes, and feedback (#8) | [[REFRESH: status at the freeze]] | recorded only; never sent to the model (D-045) |
-| Top-N items (#9) | [[REFRESH: status at the freeze (#9)]] | |
+| Items to show: the N most important (#9) | [[REFRESH: status at the freeze]] | rated in the summary call; "Show all" shows the rest (D-046) |
 
 [[REFRESH: two or three screenshots from the demo instance at the frozen commit, saved in `assets/final/`: Latest digest; a run in progress; Settings or the extension]]
 

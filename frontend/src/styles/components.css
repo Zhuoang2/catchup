@@ -186,6 +186,8 @@
 .entry-list time { color: var(--muted); flex: none; }
 .settings-form { display: grid; gap: 1rem; }
 .settings-title { font: 600 1.3rem var(--font-heading); display: flex; align-items: center; gap: .6rem; }
+.browser-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.browser-list li { border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
 .step-num { width: 1.6rem; height: 1.6rem; display: grid; place-items: center; font: .8em var(--font-body); background: var(--fg); color: var(--bg); }
 .key-saved { display: flex; gap: .4rem; align-items: center; font-size: .92em; }
 .key-saved .icon { color: var(--ok); }

@@ -3,6 +3,12 @@ import { readFileSync } from 'node:fs'
 
 const css = readFileSync('src/styles/tokens.css', 'utf8')
 
+it('keeps buttons in settings sections as wide as their labels', () => {
+  const layout = readFileSync('src/styles/layout.css', 'utf8')
+  expect(layoutRules(layout).some(rule => splitSelectors(rule.selector).includes('.settings-section > .btn')
+    && /justify-self:\s*start/.test(rule.body))).toBe(true)
+})
+
 it('takes empty app status regions out of layout without hiding them', () => {
   const components = readFileSync('src/styles/components.css', 'utf8')
   const rule = components.match(/\.app \[role="status"\]:empty\s*\{([^}]+)\}/)?.[1] ?? ''

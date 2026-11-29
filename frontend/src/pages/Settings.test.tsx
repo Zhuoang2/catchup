@@ -46,11 +46,128 @@ function modelSection() {
 }
 
 function expectNoBottomAlert() {
-  const xSection = screen.getByRole('heading', { name: 'Step 5: X accounts' }).closest('section')!
+  const xSection = screen.getByRole('heading', { name: 'X accounts' }).closest('section')!
   for (const alert of screen.queryAllByRole('alert')) {
     expect(xSection.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(0)
   }
 }
+
+describe('optional connections and save scope', () => {
+  function connections(saved = false, browsers: object[] = []) {
+    const original = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, options?: RequestInit) => {
+      if (options?.method === 'DELETE') return respond(null, 204)
+      if (url === '/api/settings/x') return respond({ token_set: saved, token_last4: saved ? 'abcd' : null })
+      if (url === '/api/settings/extension-tokens') return respond(browsers)
+      return original(url, options)
+    })
+  }
+  const chrome = { id: 1, name: 'Chrome on this Mac', created_at: '2026-11-20T10:00:00Z', last_used_at: null }
+  const deletes = () => fetchMock.mock.calls.filter(([, options]) => options?.method === 'DELETE')
+
+  it('numbers only the three setup steps and groups the optional connections', async () => {
+    const { container } = render(<Settings/>)
+    await screen.findByLabelText('X API token')
+    expect(screen.getAllByRole('heading', { level: 2 }).map(node => node.textContent))
+      .toEqual(['1Step 1: Model provider', '2Step 2: Digest', '3Step 3: YouTube', 'Optional connections'])
+    expect(screen.getByText('These act as soon as you use them. Save does not include them.')).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 3 }).map(node => node.textContent))
+      .toEqual(['Browser extension', 'X accounts'])
+    expect(screen.getByRole('heading', { level: 4, name: 'Connected browsers' })).toBeInTheDocument()
+    await expectAccessible(container)
+  })
+
+  it('says what saves when', async () => {
+    render(<Settings/>)
+    const key = await screen.findByLabelText('API key')
+    expect(screen.getByLabelText('Model')).toHaveAccessibleDescription('Saved as soon as you choose.')
+    expect(screen.getByLabelText('Reasoning')).toHaveAccessibleDescription(
+      'Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful. Saved as soon as you choose.')
+    fireEvent.change(key, { target: { value: 'fake-new-key' } })
+    expect(screen.getByLabelText('Model')).toHaveAccessibleDescription('Saved by the next successful test or by Save.')
+    expect(screen.getByLabelText('Reasoning')).toHaveAccessibleDescription(
+      'Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful. Saved by the next successful test or by Save.')
+    expect(screen.getByRole('button', { name: 'Save' }).closest('.save-bar'))
+      .toHaveTextContent('Saves the Model provider, Digest, and YouTube settings.')
+  })
+
+  it('shows Test X token once a token is typed or saved, and Remove X token only once one is saved', async () => {
+    const first = render(<Settings/>)
+    const input = await screen.findByLabelText('X API token')
+    expect(screen.queryByRole('button', { name: 'Test X token' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove X token' })).toBeNull()
+    fireEvent.change(input, { target: { value: 'fake-typed-token' } })
+    expect(screen.getByRole('button', { name: 'Test X token' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove X token' })).toBeNull()
+    first.unmount()
+    connections(true)
+    render(<Settings/>)
+    expect(await screen.findByRole('button', { name: 'Remove X token' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Test X token' })).toBeInTheDocument()
+  })
+
+  it('confirms Remove X token in place and moves focus', async () => {
+    connections(true)
+    const { container } = render(<Settings/>)
+    const remove = await screen.findByRole('button', { name: 'Remove X token' })
+    remove.focus()
+    fireEvent.click(remove)
+    expect(screen.getByText('Remove the X token? X accounts are not checked until you save a token again.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Remove X token' })).toHaveFocus()
+    expect(deletes()).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove X token' }))
+    const confirm = screen.getByRole('button', { name: 'Remove X token' })
+    confirm.focus()
+    fireEvent.click(confirm)
+    await screen.findByText('X token removed.')
+    expect(deletes()).toEqual([['/api/settings/x', { method: 'DELETE' }]])
+    expect(screen.getByLabelText('X API token')).toHaveFocus()
+    await expectAccessible(container)
+  })
+
+  it('confirms Disconnect in place and moves focus', async () => {
+    connections(false, [chrome])
+    const { container } = render(<Settings/>)
+    const disconnect = await screen.findByRole('button', { name: 'Disconnect Chrome on this Mac' })
+    disconnect.focus()
+    fireEvent.click(disconnect)
+    expect(screen.getByText('Disconnect Chrome on this Mac? The extension stops working until you connect it again.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Disconnect Chrome on this Mac' })).toHaveFocus()
+    expect(deletes()).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect Chrome on this Mac' }))
+    const confirm = screen.getByRole('button', { name: 'Disconnect' })
+    confirm.focus()
+    fireEvent.click(confirm)
+    await screen.findByText('Chrome on this Mac disconnected.')
+    expect(deletes()).toEqual([['/api/settings/extension-tokens/1', { method: 'DELETE' }]])
+    expect(screen.getByRole('heading', { name: 'Connected browsers' })).toHaveFocus()
+    await expectAccessible(container)
+  })
+
+  it('says when no browser is connected', async () => {
+    render(<Settings/>)
+    expect(await screen.findByText('No browser connected yet.')).toBeInTheDocument()
+  })
+
+  it("shows a browser's dates on one line", async () => {
+    connections(false, [{ ...chrome, last_used_at: chrome.created_at }, { ...chrome, id: 2, name: 'Firefox' }])
+    render(<Settings/>)
+    expect((await screen.findByText(chrome.name)).closest('li'))
+      .toHaveTextContent('Connected 20 Nov 2026, 02:00 · last used 20 Nov 2026, 02:00')
+    expect(screen.getByText('Firefox').closest('li'))
+      .toHaveTextContent('Connected 20 Nov 2026, 02:00 · never used')
+  })
+
+  it('names the spending-limit link for where it leads', async () => {
+    render(<Settings/>)
+    expect(await screen.findByRole('link', { name: 'how to set a spending limit' }))
+      .toHaveAttribute('href', 'https://github.com/Zhuoang2/catchup#x-accounts')
+  })
+})
 
 function mockLinkedPages(preferences: Record<string, unknown>) {
   const original = fetchMock.getMockImplementation()!
@@ -415,11 +532,11 @@ describe('model settings', () => {
     expect(token).toHaveAccessibleDescription("Paste this into the CatchUp extension's options. It is shown only once.")
     expect(fetchMock.mock.calls.some(([path, options]) => path === '/api/settings/model'
       && (options as RequestInit | undefined)?.method === 'PUT')).toBe(false)
-    expect(await screen.findByText(/Last used: Never/)).toBeInTheDocument()
+    expect(await screen.findByText(/never used/)).toBeInTheDocument()
     await expectAccessible(first.container)
     first.unmount()
     const second = render(<Settings/>)
-    expect(await screen.findByText(/Last used: Never/)).toBeInTheDocument()
+    expect(await screen.findByText(/never used/)).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Connection token' })).toBeNull()
     await expectAccessible(second.container)
   })
@@ -472,9 +589,10 @@ describe('model settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('fake-browser-token'))
     expect(screen.getByRole('status', { name: 'Copy result' })).toHaveTextContent('Copied.')
-    expect(screen.getByText(/Last used: Never/)).toBeInTheDocument()
+    expect(screen.getByText(/never used/)).toBeInTheDocument()
     expect(container.querySelector('li time')).toHaveAttribute('datetime', '2026-10-21T12:00:00Z')
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect Chrome' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Disconnect Chrome' })).toBeNull())
     await expectAccessible(container)
   })
@@ -737,7 +855,7 @@ describe('Settings results and focus', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     const alert = await screen.findByRole('alert')
     expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByLabelText(label)).toHaveAttribute('aria-describedby', alert.id)
+    expect(screen.getByLabelText(label).getAttribute('aria-describedby')?.split(' ')).toContain(alert.id)
     expect(alert).toHaveTextContent(message)
     expect(screen.getAllByText(message)).toHaveLength(1)
     expect(screen.getByLabelText('API key')).not.toHaveAttribute('aria-invalid')
@@ -796,7 +914,7 @@ describe('Settings results and focus', () => {
     await screen.findByLabelText('API key')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByRole('alert')
-    expect(saveBar().textContent).not.toBe('Save')
+    expect(saveBar().textContent).not.toBe('SaveSaves the Model provider, Digest, and YouTube settings.')
     fireEvent.click(screen.getByRole('button', { name: 'Test connection' }))
     expect(within(saveBar()).getByRole('status')).toBeEmptyDOMElement()
     expect(within(saveBar()).queryByRole('alert')).toBeNull()
@@ -838,8 +956,8 @@ describe('Settings results and focus', () => {
   it('keeps empty save, browser, and X status regions on the page without child nodes', async () => {
     render(<Settings/>)
     await screen.findByLabelText('X API token')
-    const browser = screen.getByRole('heading', { name: 'Step 4: Browser extension' }).closest('section')!
-    const x = screen.getByRole('heading', { name: 'Step 5: X accounts' }).closest('section')!
+    const browser = screen.getByRole('heading', { name: 'Browser extension' }).closest('section')!
+    const x = screen.getByRole('heading', { name: 'X accounts' }).closest('section')!
     const statuses = [
       saveBar().querySelector('[role="status"]'),
       [...browser.querySelectorAll('[role="status"]')].find(node => !node.hasAttribute('aria-label')),
@@ -858,7 +976,7 @@ describe('Settings results and focus', () => {
         ? respond({ digest_items: 3, digests: 1, accounts: 2 }) : original(url, options))
     render(<Settings/>)
     await screen.findByLabelText('X API token')
-    const heading = screen.getByRole('heading', { name: 'Step 5: X accounts' })
+    const heading = screen.getByRole('heading', { name: 'X accounts' })
     const status = heading.closest('section')!.querySelector('[role="status"]')
     screen.getByRole('button', { name: 'Delete all X data' }).focus()
     fireEvent.click(document.activeElement!)
@@ -890,6 +1008,7 @@ describe('Settings results and focus', () => {
     const status = [...section.querySelectorAll('[role="status"]')].find(node => !node.hasAttribute('aria-label'))
     disconnect.focus()
     fireEvent.click(disconnect)
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
     await screen.findByText('Chrome disconnected.')
     expect(heading).toHaveFocus()
     expect(within(section).getAllByRole('status').find(node => !node.hasAttribute('aria-label'))).toBe(status)
@@ -1115,7 +1234,7 @@ describe('reasoning settings', () => {
     expect(screen.getByLabelText('Model').compareDocumentPosition(reasoning)
       & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(reasoning).toHaveAccessibleDescription(
-      'Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful.')
+      'Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful. Saved as soon as you choose.')
   })
 
   it('offers no Off for Anthropic and restores the saved choice', async () => {
@@ -1449,13 +1568,13 @@ describe('X accounts settings', () => {
     expect(screen.getByLabelText('X API token')).toHaveAttribute('type', 'password')
     expect(container.querySelector('.lede')?.textContent)
       .toBe('Your model, digest language, YouTube options, browser extension, and X accounts.')
-    expect(screen.getByRole('link', { name: /spending limit/i }))
+    expect(screen.getByRole('link', { name: 'how to set a spending limit' }))
       .toHaveAttribute('href', 'https://github.com/Zhuoang2/catchup#x-accounts')
     // .note is a flex row: the sentence must be one item, not text, link, and period side by side.
-    const note = screen.getByRole('link', { name: /spending limit/i }).closest('.note')!
+    const note = screen.getByRole('link', { name: 'how to set a spending limit' }).closest('.note')!
     expect([...note.childNodes].every(node => node.nodeType === Node.ELEMENT_NODE)).toBe(true)
     expect(note.querySelector('span')).toHaveTextContent(
-      'X API reads are billed to your X developer account. You can set a spending limit in the X console.')
+      'X API reads are billed to your X developer account, and you can set a spending limit in the X console. See how to set a spending limit.')
     await expectAccessible(container)
   })
 
@@ -1486,6 +1605,7 @@ describe('X accounts settings', () => {
     expect(input).toHaveValue('')
     fireEvent.click(screen.getByRole('button', { name: 'Test X token' }))
     expect(await screen.findByText('X token works.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove X token' }))
     fireEvent.click(screen.getByRole('button', { name: 'Remove X token' }))
     await waitFor(() => expect(screen.queryByText(/Saved token ending in/)).toBeNull())
     expect(fetchMock.mock.calls.filter(([url, options]) => url === '/api/settings/x'
@@ -1530,6 +1650,7 @@ describe('X accounts settings', () => {
     const { container } = render(<Settings/>)
     await screen.findByLabelText('X API token')
     await expectAccessible(container)
+    fireEvent.change(screen.getByLabelText('X API token'), { target: { value: 'fake-rejected-token' } })
     fireEvent.click(screen.getByRole('button', { name: 'Test X token' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('X rejected the token')
     await expectAccessible(container)

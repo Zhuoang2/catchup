@@ -38,6 +38,9 @@
 .page > .rail { grid-column: 9 / -1; grid-row: 2 / span 20; border-left: 1px solid var(--border); padding-left: var(--gutter); }
 .page-settings > .settings-form { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: 1.75rem; }
 .settings-section { row-gap: 1rem; }
+.page-settings > .settings-optional { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: 1.25rem; }
+.settings-optional > h2, .settings-optional > p { grid-column: 1 / -1; }
+.settings-section > .btn { justify-self: start; }
 .settings-section > .settings-title { grid-column: 1 / span 3; grid-row: 1; align-self: start; }
 .settings-section > :not(.settings-title) { grid-column: 4 / span 6; }
 .settings-section > .note { grid-column: 10 / -1; grid-row: 1 / span 2; align-self: start; padding-left: .75rem; border-left: 1px solid var(--border); }
@@ -62,7 +65,7 @@
   .app .app-nav .nav-link { padding: .35rem .45rem; }
   .page { grid-template-columns: minmax(0, 1fr); }
   .page > *, .page > .page-head, .topic, .creator, .page-digest .toc { grid-column: 1 / -1 !important; }
-  .topic, .creator, .settings-form, .settings-section { grid-template-columns: minmax(0, 1fr) !important; }
+  .topic, .creator, .settings-form, .settings-optional, .settings-section { grid-template-columns: minmax(0, 1fr) !important; }
   .settings-section > *, .save-bar { grid-column: 1 / -1 !important; grid-row: auto !important; }
   .settings-section > .note, .settings-section > .risk { border-left: 0; padding-left: 0; }
   .page > .rail { grid-row: auto; border-left: 0; padding-left: 0; border-top: 1px solid var(--border); padding-top: 1rem; }

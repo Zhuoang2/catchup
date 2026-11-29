@@ -216,7 +216,7 @@ Implementer notes:
 
 ## 5. Settings (user-interface; design D7)
 
-- [ ] 5.1 Write failing tests in `frontend/src/pages/Settings.test.tsx`:
+- [x] 5.1 Write failing tests in `frontend/src/pages/Settings.test.tsx`:
   - `numbers only the three setup steps and groups the optional connections` (new; "Optional connections"). Expect:
     - the `h2` headings "Step 1: Model provider", "Step 2: Digest", "Step 3: YouTube", and "Optional connections", in that order;
     - the line "These act as soon as you use them. Save does not include them.";
@@ -258,7 +258,7 @@ Implementer notes:
   - `Test connection clears the save bar after a %s error` (`not.toBe('Save')` can no longer fail once the bar holds the scope line; compare with "SaveSaves the Model provider, Digest, and YouTube settings." instead).
 
   Verify: the new tests fail.
-- [ ] 5.2 Implement design D7 in `frontend/src/pages/Settings.tsx`, and the CSS in `layout.css` and `components.css`.
+- [x] 5.2 Implement design D7 in `frontend/src/pages/Settings.tsx`, and the CSS in `layout.css` and `components.css`.
 
   Verify: the tests pass, and `npm test -- --run` passes in `frontend/`. Mutations T1–T6 each fail the tests named for them:
   - T1: "Test X token" is always shown → `shows Test X token once a token is typed or saved…`;

@@ -23,7 +23,7 @@ Implementer notes:
 
 ## 1. Chinese text, the digest head, the index, and item actions (user-interface; design D4, D5)
 
-- [ ] 1.1 Write failing tests:
+- [x] 1.1 Write failing tests:
   - in `frontend/src/components/lang.test.ts`, `textLang marks text that is mostly Han characters, without kana, as Chinese` (new; "Chinese title in an English digest"), an `it.each` over these texts and results:
     - `旧城更新里的步行街实验` → `'zh'`;
     - `城市与设计` → `'zh'`;
@@ -60,7 +60,7 @@ Implementer notes:
   Existing tests that may change, all in `DigestArticle.test.tsx`: `starts from the saved marks` and `saves rating and note together and returns focus to Feedback` ("Rated good" becomes "Rated: Good"), `shows the saved rating's own word` ("Rated poor" becomes "Rated: Poor"), and `shows only the most important items in their topics` (the index entry "Gamma 3" becomes "Gamma 3 of 4"). These are the only existing tests of this group that change.
 
   Verify: every new test fails (`textLang` does not exist; there are no `lang="zh"`, no visible counts, no `.topic-more`, no fold, and no `.digest-meta-row`; the CSS rules are missing), and the four changed tests fail on the old label or count.
-- [ ] 1.2 Implement design D4 and D5:
+- [x] 1.2 Implement design D4 and D5:
   - `textLang` in `frontend/src/components/lang.ts`;
   - `useNarrowWindow` in `frontend/src/components/useNarrowWindow.ts` (new);
   - in `frontend/src/components/DigestArticle.tsx`: the meta row, the index counts and fold, `.topic-more`, "Rated: Good" and "Rated: Poor", and `lang` spans in `ItemContent` and Creator updates;

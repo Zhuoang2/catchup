@@ -17,6 +17,13 @@ const languageNames = new Map(Object.entries({
 }))
 const supportedLanguages = new Set(['en', 'zh', 'ja', 'ko', 'fr', 'de', 'es', 'it', 'pt', 'ru', 'ar', 'hi'])
 
+export function textLang(text: string): 'zh' | undefined {
+  if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)) return undefined
+  const han = (text.match(/\p{Script=Han}/gu) ?? []).length
+  const latin = (text.match(/\p{Script=Latin}/gu) ?? []).length
+  return han > latin ? 'zh' : undefined
+}
+
 export function digestLang(language: string | null | undefined): string | undefined {
   const name = language?.trim().toLowerCase()
   if (!name || name === 'original') return undefined

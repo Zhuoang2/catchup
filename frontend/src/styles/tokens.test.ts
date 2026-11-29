@@ -177,6 +177,38 @@ it('spans and separates the Home run bar with one-row ready controls at all widt
 
 type LayoutRule = { selector: string; body: string; container: string | null }
 
+it('shows item action buttons with a border at rest, and Feedback pressed while open', () => {
+  const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+  expect(rules.find(rule => rule.selector === '.item-actions .btn-ghost')?.body)
+    .toMatch(/border:\s*1px solid var\(--border\)/)
+  expect(rules.find(rule => rule.selector === '.item-actions .btn[aria-expanded="true"]')?.body)
+    .toMatch(/border-color:\s*var\(--border-strong\)/)
+})
+
+it('shows index counts', () => {
+  const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+    .filter(rule => splitSelectors(rule.selector).includes('.toc-count'))
+  expect(rules.some(rule => /display:\s*none/.test(rule.body))).toBe(false)
+})
+
+it('places the hidden-items line under the items', () => {
+  const rule = layoutRules(readFileSync('src/styles/layout.css', 'utf8'))
+    .find(rule => rule.selector === '.topic > .topic-more' && rule.container === null)
+  expect(rule?.body).toMatch(/grid-column:\s*4\s*\/\s*-1/)
+})
+
+it('gives Creator updates the topic-title face', () => {
+  const rule = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+    .find(rule => rule.selector === '.creator > .creator-title')
+  expect(rule?.body).toMatch(/font:\s*600 1.45rem\/1.3 var\(--font-heading\)/)
+})
+
+it('lets native controls follow the theme', () => {
+  const rules = layoutRules(readFileSync('src/styles/base.css', 'utf8'))
+  expect(rules.find(rule => rule.selector === 'html')?.body).toMatch(/color-scheme:\s*light dark/)
+  expect(rules.find(rule => rule.selector === '.app')?.body).toMatch(/accent-color:\s*var\(--accent\)/)
+})
+
 it('does not let the pressed style override a busy control', () => {
   const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
   const pressed = rules.find(rule => rule.selector === '.item-actions .btn[aria-pressed="true"]')?.body ?? ''

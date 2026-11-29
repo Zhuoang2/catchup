@@ -1,0 +1,13 @@
+[
+ {
+  "name": "05-latest-no-sources-1440",
+  "path": "/",
+  "width": 1440
+ },
+ {
+  "name": "05-latest-no-sources-390",
+  "path": "/",
+  "width": 390,
+  "mobile": true
+ }
+]

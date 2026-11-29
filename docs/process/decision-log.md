@@ -863,3 +863,26 @@ Status values: **proposed** (recommended, awaiting user confirmation), **accepte
   - Changing the choice changes how every digest saved after this change reads; older digests have no ratings and are shown in full.
   - A hidden item is still delivered, and is reached through "Show all".
   - A downgrade below `0013_item_importance` drops every rating and the choice.
+
+## D-047 Polish the main screens inside the C7 system, after a review of the current app and two prototypes — accepted (2026-11-28)
+
+- **Decision** (the user chose Proposal 1 of the design, with U1–U7 as recommended, and approved the plan on 2026-11-28).
+  - **Process.** The screens were captured from invented demo data, reviewed by an independent sub-agent with the `design:design-critique` and `design:accessibility-review` skills (18 UX and 7 accessibility findings, all confirmed), and prototyped twice as CSS and JavaScript injected into the running app. The change folder of `polish-main-screens` keeps the screenshots, the review, and both prototypes.
+  - **Latest.** The compact masthead whenever a digest is shown (U1). The run result names the new digest and drops the source count; a run where no source could be checked says so; sources that failed with the same error share one entry; a failed X account links to Settings; a possible gap explains itself. During a run only the sources that need attention are listed, with "Show every source (N)" (U2). First run and "no sources yet" get their own titles and one guidance block.
+  - **Digests.** The limit line in the meta row; visible index counts with "N of M"; a line at the end of a trimmed topic; the index folded into one line at 640 px and narrower; item actions with a border at rest; "Rated: Good".
+  - **Chinese text.** Item titles and source names that are mostly Han characters, with no kana, are marked as Chinese (U4). This reverses, for these strings, the October rule that item titles carry no `lang` (D-015's change, design D4).
+  - **Sources.** The last check's error under a failed row, from `GET /api/sources` (U3); quieter kinds and Delete; the X token step as a notice, not an error.
+  - **Settings.** Three numbered steps and "Optional connections"; what saves when, with the hint depending on whether a choice would be saved at once; X buttons only when they can act; inline confirmation for Disconnect and Remove X token (U6).
+  - **History.** The number of bookmarked items in the side information (U5); "← History" on Bookmarks and saved digests.
+  - **Likes** get no new use (U7).
+
+  Planned as the RePPIT change `polish-main-screens` (issue #11), to merge before the feature freeze on 2026-12-03.
+- **Why.** Issue #11 asked to prototype, review, and polish the main screens. Since the October redesign (D-015), 28 changes had added features one at a time; the review found that reading started at 62% of a 1440×900 window and below the first phone screen, that a run's result could misreport, that failures gave no next step, and that Settings mixed four ways of saving.
+- **Alternatives:**
+  - **Proposal 2, a reading-first restructure:** a sticky side column, icon-only item actions, Settings tabs, Sources as a table. Offered to the user. It starts reading higher on wide windows, but leaves the C7 broadsheet, hides labels and settings, drops the full feed address, gains less on a phone, and changes about 15 requirements five days before the freeze.
+  - **Only the findings that need no spec change.** Rejected: the largest findings (the masthead on Latest, the run list during a run) are spec rules.
+  - **Shorter Settings notes behind a disclosure, and a line-length cap from 901 to 1100 px.** Not taken: both contradict requirements that the user has not asked to change (design D10).
+- **Consequences:**
+  - Thirteen `user-interface` requirements and one requirement each of `source-management`, `model-settings` (the Reasoning hint says when a choice is saved), and `x-accounts` (the missing-token reason is worded as a need) change; many frontend tests change their expected text.
+  - The main screen no longer shows today's date in the masthead while it shows a digest.
+  - `GET /api/sources` returns `last_error`.

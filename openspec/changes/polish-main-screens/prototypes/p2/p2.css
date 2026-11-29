@@ -1,0 +1,76 @@
+/* Proposal 2 prototype: a reading-first restructure. Injected into the running app by
+   demo/shoot.mjs together with the p2 scripts; never part of the build. */
+
+:root { color-scheme: light dark; }
+.app { accent-color: var(--accent); }
+
+/* One compact masthead on every screen. */
+.app .app-header { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; padding-top: .7rem; gap: .5rem 1.5rem; }
+.app .brand { font-size: 1.9rem; }
+.app .masthead-line { display: none; }
+.app .app-header::after { margin-top: 0; }
+.app .app-main { padding-top: 1.2rem; }
+
+/* Latest and saved digests: a sticky side column (run, limit, index), topics on the right. */
+.p2-side { grid-column: 1 / span 3 !important; position: sticky; top: 1rem; align-self: start;
+  display: grid; gap: 1rem; border-right: 1px solid var(--border); padding-right: var(--gutter); }
+.p2-side .run-bar { display: grid; gap: .5rem; border: 0; padding: 0; }
+.p2-side .run-bar-actions { display: grid; gap: .35rem; }
+.p2-side .run-bar .btn-lg { width: 100%; padding: .55rem .8rem; font-size: .85em; }
+.p2-side .toc { margin: 0 !important; border: 0; padding: 0; }
+.p2-side .toc ol { display: grid; gap: .15rem; }
+.p2-side .toc li { display: flex; justify-content: space-between; gap: .5rem; }
+.p2-side .toc .toc-count { display: inline; color: var(--subtle); font-variant-numeric: tabular-nums; }
+.p2-side .p2-limit { font-size: .88em; color: var(--muted); border-top: 1px solid var(--border); padding-top: .7rem; }
+.p2-side .p2-limit .btn { padding: 0; }
+.p2 .page-digest > .page-head, .p2 .page-digest .topic, .p2 .page-digest .creator { grid-column: 4 / -1 !important; }
+.p2 .page-digest > .page-head { grid-template-columns: none; display: block; }
+.p2 .page-digest .topic { display: block; }
+.p2 .page-digest .topic > .topic-title { font-size: 1.55rem; }
+.p2 .page-digest .topic > .topic-overview { color: var(--muted); margin: .15rem 0 1rem; max-width: 60ch; }
+.p2 .page-digest .topic > .items { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); column-gap: var(--gutter); row-gap: 1.25rem; }
+.p2 .page-digest .creator { display: block; }
+.p2 .page-digest .creator > .creator-title { font: 600 1.45rem/1.3 var(--font-heading); }
+.p2 .page-digest .creator > .creator-group { display: inline-block; vertical-align: top; width: 32%; margin: .8rem 1% 0 0; }
+
+/* Item actions: icon buttons with their names in a tooltip and for screen readers. */
+.p2 .item-actions { display: flex; gap: .25rem; align-items: center; }
+.p2 .item-actions .btn-ghost { padding: .3rem; border: 1px solid transparent; color: var(--muted); }
+.p2 .item-actions .btn-ghost:hover { border-color: var(--border); color: var(--fg); }
+.p2 .item-actions .btn-ghost[aria-pressed="true"] { color: var(--accent); border-color: transparent; }
+.p2 .item-actions .btn-ghost[aria-pressed="true"] .p2-icon { fill: currentColor; }
+.p2 .item-actions .btn-ghost > svg.icon:not(.p2-icon) { display: none; }
+.p2 .item-actions .feedback-state { font-size: .8em; color: var(--muted); }
+
+@container (max-width: 900px) {
+  .p2-side { position: static; grid-row: auto !important; border-right: 0; padding-right: 0; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+  .p2 .page-digest > .page-head, .p2 .page-digest .topic, .p2 .page-digest .creator { grid-column: 1 / -1 !important; }
+  .p2-side .toc { display: none; }
+  .p2 .page-digest .creator > .creator-group { width: 100%; }
+  .p2 .page-digest .topic > .items { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Settings: tabs, one group at a time, each with its own Save. */
+.p2-tabs { grid-column: 1 / -1; display: flex; gap: 0; border-bottom: 1px solid var(--border-strong); }
+.p2-tabs button { font: inherit; background: none; border: 0; border-bottom: 3px solid transparent; padding: .5rem .9rem; color: var(--muted); cursor: pointer; }
+.p2-tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); font-weight: 600; }
+.p2-hidden { display: none !important; }
+.settings-section > .btn, .settings-section form > .btn { justify-self: start; }
+
+/* Sources: a table with a status filter; the feed address moves under a disclosure. */
+.p2-filter { display: flex; gap: .4rem; flex-wrap: wrap; }
+.p2-filter button { font: inherit; font-size: .9em; background: none; border: 1px solid var(--border); padding: .2rem .7rem; color: var(--muted); cursor: pointer; }
+.p2-filter button[aria-pressed="true"] { border-color: var(--border-strong); color: var(--fg); background: var(--hover); }
+.p2-table-head, .p2 .source-row { display: grid !important; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) auto !important; gap: .9rem; align-items: center; }
+.p2-table-head { font-size: .8em; color: var(--subtle); font-variant-caps: all-small-caps; letter-spacing: .08em; padding: .3rem 0; border-bottom: 1px solid var(--border-strong); }
+.p2 .source-row .source-icon { display: none; }
+.p2 .source-row .source-feed { display: none; }
+.p2 .source-row .source-title .badge-kind { background: none; padding: 0; color: var(--subtle); font-variant-caps: normal; letter-spacing: 0; font-weight: 400; display: block; font-size: .85em; }
+.p2 .source-row .source-title .badge-kind .icon { display: none; }
+.p2 .source-row .source-status { display: contents; }
+.p2 .source-row .source-status .chip { justify-self: start; }
+.p2 .source-row .btn-danger { grid-column: 4; }
+.p2 .source-row .source-time { text-align: left; }
+.p2 .source-row .btn-danger { color: var(--muted) !important; }
+.p2 .chip { font-variant-caps: normal; letter-spacing: 0; }
+.p2 .p2-error { display: block; font-size: .85em; color: var(--error); }

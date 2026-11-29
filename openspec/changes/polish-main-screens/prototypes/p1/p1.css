@@ -1,0 +1,91 @@
+/* Proposal 1 prototype: polish inside the C7 system. Injected into the running app by
+   demo/shoot.mjs; never part of the build. Finding ids refer to design-review-current.md. */
+
+/* UX-17: native controls follow the theme. */
+:root { color-scheme: light dark; }
+.app { accent-color: var(--accent); }
+
+/* UX-1: Latest uses the compact masthead whenever it shows a digest. */
+.app[data-screen="latest"]:has(.page-digest) .app-header { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; padding-top: .7rem; gap: .5rem 1.5rem; }
+.app[data-screen="latest"]:has(.page-digest) .brand { font-size: 1.9rem; }
+.app[data-screen="latest"]:has(.page-digest) .masthead-line { display: none; }
+.app[data-screen="latest"]:has(.page-digest) .app-header::after { margin-top: 0; }
+.app[data-screen="latest"]:has(.page-digest) .app-main { padding-top: 1.1rem; }
+
+/* UX-1: a slimmer run bar: Generate at normal size, the result on the same row. */
+.page-home > .run-bar { display: grid; gap: .6rem; padding-bottom: .8rem; }
+.page-home .run-bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.page-home .run-bar .btn-lg { padding: .45rem 1rem; font-size: .9em; }
+
+/* UX-1, UX-9: the limit sits in the meta row; one line instead of two. */
+.digest-head .digest-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .4rem; }
+.digest-head .digest-meta .proto-limit { color: var(--fg); }
+.digest-head .digest-meta .btn { padding: 0 .3rem; margin-left: .1rem; }
+
+/* UX-9: index entries count shown items, and say when a topic was trimmed. */
+.toc .toc-count { display: inline; color: var(--subtle); font-size: .85em; margin-left: .15rem; }
+.topic > .topic-more { grid-column: 4 / -1; color: var(--muted); font-size: .92em; border-top: 1px solid var(--border); padding-top: .6rem; }
+.topic-more .btn { padding: 0 .3rem; }
+
+/* UX-8: item actions look like buttons at rest, stay on one line, and show Feedback's open state. */
+.item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.item-actions .btn-ghost { border: 1px solid var(--border); padding: .2rem .55rem; color: var(--fg); }
+.item-actions .btn-ghost:hover { border-color: var(--border-strong); }
+.item-actions .btn-ghost[aria-expanded="true"] { border-color: var(--border-strong); background: var(--hover); }
+.item-actions .feedback-state { font-size: .82em; color: var(--muted); background: var(--neutral-soft); padding: .1rem .45rem; }
+.feedback-panel { border-left: 2px solid var(--border-strong); padding-left: .8rem; }
+
+/* UX-15: "Creator updates" uses the topic-title face. */
+.creator > .creator-title { font: 600 1.45rem/1.3 var(--font-heading); }
+
+/* UX-14: keep summaries near 70 characters per line where items stack (901–1100 px). */
+@container (width > 900px) and (width <= 1100px) { .items > .item > .item-body { max-width: 70ch; } }
+
+/* UX-7: on Sources, the kind is quiet text; tinted chips mean status only; Delete is neutral. */
+.chip { font-variant-caps: normal; letter-spacing: 0; font-size: .82em; }
+.source-title .badge-kind { background: none; padding: 0 0 0 .2rem; color: var(--subtle); font-variant-caps: normal; letter-spacing: 0; font-weight: 400; font-size: .85em; }
+.source-title .badge-kind .icon { display: none; }
+.source-row .btn-danger { color: var(--muted) !important; }
+.source-row .btn-danger:hover { color: var(--error) !important; }
+.source-title .kind-capture { display: none; }
+.source-error { font-size: .85em; color: var(--error); margin-top: .15rem; }
+.source-error a { color: inherit; }
+
+/* UX-13: at phone width the outcome, the time, and Delete align left, on one line. */
+@container (max-width: 640px) {
+  .source-row .source-status { justify-content: flex-start; }
+  .source-row .source-time { text-align: left; width: auto; }
+  .source-row { row-gap: .3rem; grid-template-columns: auto 1fr auto; }
+  .source-row .source-status { grid-column: 2; }
+  .source-row .btn-danger { grid-column: 3; grid-row: 1; align-self: start; }
+}
+
+/* UX-2, UX-4: the run result and progress (mocked by run-*.js). */
+.proto-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; }
+.proto-result strong { font-weight: 600; }
+.proto-result .icon { color: var(--ok); align-self: center; }
+.proto-result.is-problem .icon { color: var(--error); }
+.proto-details summary { cursor: pointer; color: var(--muted); font-size: .9em; }
+.proto-fix { font-size: .9em; }
+
+/* UX-5, UX-6: Settings. */
+.proto-optional { grid-column: 1 / -1; border-top: 1px solid var(--border-strong); padding-top: .9rem; margin-top: .5rem; }
+.proto-optional h2 { font: 600 1.25rem var(--font-heading); }
+.proto-optional p { color: var(--muted); margin-top: .2rem; }
+.settings-section > .btn, .settings-section form > .btn { justify-self: start; }
+.proto-browser { display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--border); }
+.proto-browser .meta { grid-column: 1; color: var(--muted); font-size: .9em; }
+.proto-browser .btn { grid-row: 1 / span 2; grid-column: 2; }
+.settings-section details { color: var(--muted); font-size: .9em; }
+.settings-section details summary { cursor: pointer; }
+.proto-saved-note { color: var(--muted); font-size: .85em; }
+.switch:has(input:disabled) { opacity: .55; }
+
+/* UX-1 at phone width: the index folds into one line, and the headline is a little smaller. */
+.toc details > summary { cursor: pointer; list-style: none; }
+.toc details > summary::-webkit-details-marker { display: none; }
+.toc details > summary::after { content: " ▾"; color: var(--subtle); }
+@container (max-width: 640px) {
+  .page-digest .page-title { font-size: 1.9rem; }
+  .page-digest .toc { margin-top: -.6rem; }
+}

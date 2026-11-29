@@ -54,6 +54,16 @@ it.each([4, 1])('counts bookmarks in the side information (%i)', async count => 
   await expectAccessible(container)
 })
 
+it('puts the Bookmarks box after Archive', async () => {
+  fetchMock.mockImplementation(async (url: string) => respond(url === '/api/digests' ? [savedDigest] : [{ id: 1 }]))
+  const { container } = render(<MemoryRouter><History/></MemoryRouter>)
+  await screen.findByRole('heading', { name: 'Archive' })
+  await screen.findByRole('heading', { name: 'Bookmarks' })
+  expect(Array.from(container.querySelectorAll('.rail .rail-title')).map(title => title.textContent))
+    .toEqual(['Archive', 'Bookmarks', 'Kept as saved'])
+  await expectAccessible(container)
+})
+
 it('invites a first bookmark', async () => {
   fetchMock.mockImplementation(async (url: string) => respond(url === '/api/digests' ? [savedDigest] : []))
   render(<MemoryRouter><History/></MemoryRouter>)

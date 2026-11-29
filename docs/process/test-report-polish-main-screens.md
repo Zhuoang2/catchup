@@ -286,3 +286,138 @@ The final full suites above ran after all mutations were restored.
 
 No implementation blocker or unresolved failing check remains. Review-only
 Docker/live/measurement/screenshot evidence is deliberately not claimed.
+
+## Fix round 1
+
+Factory Droid implemented tasks 8.1–8.4 on 2026-11-28, starting at `f060094`,
+in the review worktree on `polish-main-screens`. This section records only
+this round, not Claude Code's earlier review or the first implementation run.
+
+### Test-first baseline and minimal implementation
+
+Before production changes, with Node 22.17.1 on PATH, ran in `frontend/`:
+
+```sh
+DEBUG_PRINT_LIMIT=0 npm test -- --run src/pages/Home.test.tsx src/pages/Settings.test.tsx src/pages/History.test.tsx src/pages/Sources.test.tsx src/components/DigestArticle.test.tsx src/styles/tokens.test.ts --reporter=verbose
+```
+
+Result: **3 failed, 365 passed, 368 tests in 6 files**, exit 1, 5.50s.
+Exactly the three prescribed tests failed; all other tests passed.
+Added **14 cases** and extended **6 existing test definitions (8 cases)**.
+All new rendered-page/component tests call `expectAccessible`; existing
+accessibility assertions remain.
+
+| New test failing before 8.2 | Actual failure | Scenario / design; mutations |
+| --- | --- | --- |
+| Home: `does not send a rate-limited X account to Settings` | The rate-limited row contained the forbidden Settings link. | Failed X account; D2; V1 |
+| Home: `keeps the disclosure's list to each source's outcome` | The disclosure contained the forbidden Settings link. | Every checked source shown during a run; D2; V2, V10 |
+| CSS: `tightens the space around the run bar on Latest` | Latest's app-main rule was absent, so the rule body was undefined. | Returning user / compact reading layout; corrected D1; V3, V4 |
+
+The following **11 new cases passed before 8.2**, pinning existing behavior:
+
+| File under `frontend/src/` | Test | Scenario / design; mutations |
+| --- | --- | --- |
+| `pages/Home.test.tsx` | `counts one source that needs attention after a saved digest` | Run finishes with sources that need attention, singular source; V11 |
+| Same | `shows no source list before the first check` | Every checked source shown during a run, zero checked; V6 |
+| Same | `keeps the usual no-new-content line when a run has no source checks` | Run finds no new content / No source could be checked, empty-list boundary; V7 |
+| Same | `does not group failed sources without an error` | Some sources need attention after a run, grouping only identical nonempty errors; V8 |
+| Same | `links only a failed X account to Settings` | Failed X account, successful account with a gap; V9 |
+| `components/DigestArticle.test.tsx` | `folds the index when the window narrows` | Index on a phone, responsive transition and one summary title; D4; V12, V13 |
+| `styles/tokens.test.ts` | `keeps the optional connections on the settings grid` | Optional connections; D6; V15 |
+| `pages/Settings.test.tsx` | `says a choice waits for a test or Save while the provider or address is not the saved one` | Settings explain risk and keep secrets out of view / Choose reasoning in Settings, conditional save timing; V16 |
+| Same | `says Reasoning waits for a test or Save until a model is saved` | Choose reasoning in Settings, no saved model; V17 |
+| Same | `returns focus to the Disconnect of the browser whose confirmation closed` | Disconnect with the keyboard, successive browser confirmations; D7; V19, V20 |
+| `pages/History.test.tsx` | `puts the Bookmarks box after Archive` | Bookmarks counted on History; D8; V21 |
+
+These are **every existing test changed**, all permitted by 8.1 and all
+**passing before 8.2** (8 cases across these 6 definitions):
+
+| File | Existing test | What changed and why |
+| --- | --- | --- |
+| Home | `links a failed X account to Settings` | Added Failed chip and exactly one error assertion, preserving the grouped failed-account outcome contract. No dedicated new V mutation assigned to this extension. |
+| Home | `offers %s / %s guidance while keeping a saved digest` | Both parameter rows now reject `btn-lg`, pinning normal-size run-bar setup/source actions; V5's two variants. |
+| Settings | `links invalid model configuration %s to %s` | Restored exact `aria-describedby` for Base URL, whose field has no model hint; retained token-list containment for Model. Corrects the earlier overly broad loosening; V23. |
+| Settings | `confirms Disconnect in place and moves focus` | Added named group containing the confirmation text, pinning the accessible confirmation contract; V18. |
+| CSS | `shows item action buttons with a border at rest, and Feedback pressed while open` | Added expanded Feedback's hover-background assertion, pinning the pressed visual state; V14. |
+| Sources | `shows the last check's error, with a Settings link for an X account` | Added a successful X row with no error, asserting no Settings fix link and no Last check text; Failed source shows why; V22. |
+
+Re-derived `SourceChecks` from its invariant: chips and non-rate-limited errors
+are outcomes; remediation/gap explanations are optional notes, shown once in
+Needs attention. A Settings remedy requires a failed, non-rate-limited X check.
+Added `notes = true`, disabled only the disclosure's notes, and added that
+rate-limit guard. No stored-state meaning or collection behavior changed.
+The only CSS changes are Latest's `padding-top: 1.1rem` and run-bar
+`padding-bottom: .8rem`, as corrected D1 specifies.
+
+After implementation, `npm test -- --run` passed **472 tests in 16 files**
+(6.48s); `npm run build` passed TypeScript and Vite (**43 modules, 86ms**).
+This includes every 8.1 case, not only the three red cases.
+
+### Isolated mutations V1–V23
+
+Each row below was a separate mutation with no other mutant present. Ran in
+`frontend/`, with Node 22.17.1 on PATH:
+`DEBUG_PRINT_LIMIT=0 npm test -- --run src/<test-file> -t <selection> --reporter=verbose`.
+For each row, the selection was the named test above/below, shell-quoted;
+V5 used `offers .* guidance while keeping a saved digest`, running both rows.
+V23 used `links invalid model configuration|names the Anthropic address in the invalid-URL message|links a connection failure to the base URL instead of the key`.
+Every run exited **1 for the prescribed test failure**, not a compile failure.
+After every run, explicitly edited back, then compared the complete
+`git diff --no-ext-diff --binary` output against the pre-mutation output:
+**all 24 comparisons were exact**. No mutated source remains.
+
+| Mutation | Deliberate defect | Named test failure observed |
+| --- | --- | --- |
+| V1 | Remove failedX rate-limit guard. | Rate-limited-X test: forbidden Settings link, 1 failed. |
+| V2 | Disclosure `notes={true}`. | Disclosure-outcome test: forbidden Settings link, 1 failed. |
+| V3 | Remove Latest app-main spacing rule. | Run-bar spacing test: absent rule body, 1 failed. |
+| V4 | Run-bar bottom padding back to 1rem. | Run-bar spacing test: wrong padding, 1 failed. |
+| V5, setup | Make run-bar model setup primary large. | Saved-digest guidance first row rejects btn-lg: 1 failed, second row passed. |
+| V5, sources | Separately make run-bar Add sources primary large. | Saved-digest guidance second row rejects btn-lg: 1 failed, first row passed. |
+| V6 | Remove nonempty-check guard on disclosure. | Before-first-check test: unwanted details, 1 failed. |
+| V7 | Remove nonempty-check guard in uncheckedSources. | No-checks no-new-content test: wrongly says None of your 0 sources, 1 failed. |
+| V8 | Group failures without errors, using empty-string map keys. | No-error grouping test: A, B became one row, 1 failed. |
+| V9 | Remove failed-status requirement from failedX. | Only-failed-X test: successful gap row gained Settings link, 1 failed. |
+| V10 | Possible-gap explanatory line uses check-error. | Disclosure-outcome test: missing check-note class, 1 failed. |
+| V11 | Succeeded announcement suffix only for more than one attention source. | Single-attention test: suffix absent, 1 failed. |
+| V12 | Remove matchMedia change subscription. | Window-narrows index test: no details after transition, 1 failed. |
+| V13 | Also render a toc-title paragraph before folded details. | Window-narrows index test: two titles, 1 failed. |
+| V14 | Remove expanded Feedback hover background. | Item-action CSS test: background absent, 1 failed. |
+| V15 | Remove optional-connections subgrid wrapper rule. | Optional-grid CSS test: wrapper absent, 1 failed. |
+| V16 | savesChoice checks only !key. | Provider/address hint test: falsely says saved immediately, 1 failed. |
+| V17 | Reasoning timing ignores missing savedModel. | No-saved-model hint test: falsely says saved immediately, 1 failed. |
+| V18 | Remove named Confirm disconnection group semantics. | `confirms Disconnect in place and moves focus`: group missing, 1 failed. |
+| V19 | Use disconnectReturn.current ??= browser.id. | Two-browser focus test: second Cancel returns to the wrong browser, 1 failed. |
+| V20 | Request Cancel focus only before the first browser confirmation. | Two-browser focus test: second Cancel lacks focus, 1 failed. |
+| V21 | Render Bookmarks box before Archive. | Bookmarks-after-Archive test: wrong heading order, 1 failed. |
+| V22 | Move X fix link outside source-error and show for every X row. | Last-check-error/X-link test: successful X row gained link, 1 failed. |
+| V23 | Base error description becomes base-error key-hint. | **3 failed**: `links invalid model configuration saved-model to Base URL`; `names the Anthropic address in the invalid-URL message`; `links a connection failure to the base URL instead of the key`. All received the extra description id. The Model parameter row passed. |
+
+**V19 shared-ref alternative: equivalent, not run.** Assigning the same
+`disconnectRef` to every row is not a useful mutant here: React points the
+shared object ref at the Disconnect button that Cancel just remounted.
+No implementation change was made for that equivalent alternative.
+
+### Final full checks after all restorations
+
+| Directory | Command | Real result |
+| --- | --- | --- |
+| `backend/` | `uv run --offline pytest` | **1459 passed, 2 warnings in 40.58s**, exit 0. Existing intentionally wrong-shaped Anthropic usage fixtures trigger Pydantic serializer warnings. |
+| `frontend/` | `npm test -- --run` | **472 passed in 16 files**, 8.00s, exit 0. |
+| `frontend/` | `npm run build` | TypeScript passed; Vite **43 modules**, **88ms**, exit 0. |
+| `extension/` | `npm test -- --run` | **169 passed in 7 files**, 3.91s, exit 0. |
+| `extension/` | `npm run build` | TypeScript, Vite **10 modules**, **59ms**, and `node scripts/check-build.mjs` passed, exit 0. |
+| Repository root | `DO_NOT_TRACK=1 openspec validate polish-main-screens --strict` | `Change 'polish-main-screens' is valid`, exit 0. |
+| Repository root | `git diff --check` | No output, exit 0. |
+
+All npm checks used `$HOME/.nvm/versions/node/v22.17.1/bin` first on PATH.
+Installed packages were already available; no installs or dependency changes
+were needed. Backend/extension tests are existing checks and were not edited
+this round. Frontend count increased from 458 to 472.
+
+**Not performed in this round:** Docker build or smoke (no Docker command),
+live browser check, design Goals measurements, and after screenshots.
+Claude Code performs those at review. No server was started or touched, and
+ports 8800, 8811, and 18909 were not touched. No temporary helper files,
+protected-artifact edits, external writes, push, merge, tag, PR, or archive.
+No blocked work, contradictory plan, unexpected baseline, or mutation survivor.

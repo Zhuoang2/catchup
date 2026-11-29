@@ -222,12 +222,36 @@ it('gives Latest the compact masthead when it shows a digest', () => {
   }
 })
 
+it('tightens the space around the run bar on Latest', () => {
+  const layout = layoutRules(readFileSync('src/styles/layout.css', 'utf8'))
+  const main = layout.find(rule => rule.container === null
+    && splitSelectors(rule.selector).includes('.app[data-screen="latest"]:has(.page-digest) .app-main'))
+  expect(main?.body).toMatch(/padding-top:\s*1\.1rem/)
+  const components = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+  expect(components.find(rule => rule.selector === '.run-bar')?.body).toMatch(/padding-bottom:\s*\.8rem/)
+})
+
+it('keeps the optional connections on the settings grid', () => {
+  const rules = layoutRules(readFileSync('src/styles/layout.css', 'utf8')).filter(rule => rule.container === null)
+  const wrapper = rules.find(rule => rule.selector === '.page-settings > .settings-optional')?.body
+  expect(wrapper).toMatch(/grid-column:\s*1\s*\/\s*-1/)
+  expect(wrapper).toMatch(/display:\s*grid/)
+  expect(wrapper).toMatch(/grid-template-columns:\s*subgrid/)
+  const heading = rules.find(rule => {
+    const selectors = splitSelectors(rule.selector)
+    return selectors.includes('.settings-optional > h2') && selectors.includes('.settings-optional > p')
+  })
+  expect(heading?.body).toMatch(/grid-column:\s*1\s*\/\s*-1/)
+})
+
 it('shows item action buttons with a border at rest, and Feedback pressed while open', () => {
   const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
   expect(rules.find(rule => rule.selector === '.item-actions .btn-ghost')?.body)
     .toMatch(/border:\s*1px solid var\(--border\)/)
   expect(rules.find(rule => rule.selector === '.item-actions .btn[aria-expanded="true"]')?.body)
     .toMatch(/border-color:\s*var\(--border-strong\)/)
+  expect(rules.find(rule => rule.selector === '.item-actions .btn[aria-expanded="true"]')?.body)
+    .toMatch(/background:\s*var\(--hover\)/)
 })
 
 it('shows index counts', () => {

@@ -40,6 +40,7 @@ describe('sources', () => {
       { ...saved, possible_gap: false, last_error: 'The source could not be fetched.' },
       { ...saved, id: 3, title: 'Writer', kind: 'x', possible_gap: false, last_error: 'X token needed' },
       { ...saved, id: 4, title: 'No error', possible_gap: false, last_error: null },
+      { ...saved, id: 5, title: 'Fine writer', kind: 'x', last_check_status: 'new_items', possible_gap: false, last_error: null },
     ]))
     const { container } = page()
     const feed = (await screen.findByRole('button', { name: 'Delete Example News' })).closest('li')!
@@ -49,6 +50,9 @@ describe('sources', () => {
     expect(x).toHaveTextContent('Last check: X token needed')
     expect(within(x).getByRole('link', { name: 'Check the X token in Settings' })).toHaveAttribute('href', '/settings')
     expect(screen.getByRole('button', { name: 'Delete No error' }).closest('li')).not.toHaveTextContent('Last check:')
+    const fine = screen.getByRole('button', { name: 'Delete Fine writer' }).closest('li')!
+    expect(within(fine).queryByRole('link', { name: 'Check the X token in Settings' })).toBeNull()
+    expect(fine).not.toHaveTextContent('Last check:')
     await expectAccessible(container)
   })
 

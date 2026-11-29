@@ -57,8 +57,8 @@ function groupedChecks(checks: Check[]): Check[][] {
   return groups
 }
 
-function SourceChecks({ checks, label, compact = false, sources, group = true }: {
-  checks: Check[]; label?: string; compact?: boolean; sources: Source[] | null; group?: boolean
+function SourceChecks({ checks, label, compact = false, sources, group = true, notes = true }: {
+  checks: Check[]; label?: string; compact?: boolean; sources: Source[] | null; group?: boolean; notes?: boolean
 }) {
   if (!checks.length) return null
   const entries = group ? groupedChecks(checks) : checks.map(check => [check])
@@ -66,7 +66,7 @@ function SourceChecks({ checks, label, compact = false, sources, group = true }:
     <ul className="check-list">{entries.map(entry => {
       const check = entry[0]
       const gap = entry.some(check => check.possible_gap)
-      const failedX = entry.some(check => check.status === 'failed'
+      const failedX = entry.some(check => check.status === 'failed' && !check.rate_limited
         && sources?.some(source => source.id === check.source_id && source.kind === 'x'))
       return <li className="check-row" key={check.source_id}>
       <span className="check-title">{entry.map((check, index) => <span key={check.source_id}>
@@ -83,8 +83,8 @@ function SourceChecks({ checks, label, compact = false, sources, group = true }:
           title="Older items may have dropped off the feed between checks.">Possible gap</Chip>}
       </span>
       {!check.rate_limited && check.error && <span className="check-error">{check.error}</span>}
-      {failedX && <Link className="check-note" to="/settings">Check the X token in Settings</Link>}
-      {gap && <span className="check-note">Older items may have dropped off the feed between checks.</span>}
+      {notes && failedX && <Link className="check-note" to="/settings">Check the X token in Settings</Link>}
+      {notes && gap && <span className="check-note">Older items may have dropped off the feed between checks.</span>}
     </li>})}</ul></>
 }
 
@@ -119,7 +119,7 @@ function RunStateContent({ run, compact, firstRun, loadingNewDigest, configurati
       <SourceChecks checks={run.source_checks.filter(needsAttention)} label="Needs attention" compact={compact} sources={sources}/>
       {run.source_checks.length > 0 && <details className="source-checks-all">
         <summary>Show every source ({run.source_checks.length})</summary>
-        <SourceChecks checks={run.source_checks} sources={sources} group={false}/>
+        <SourceChecks checks={run.source_checks} sources={sources} group={false} notes={false}/>
       </details>}
     </>
     return compact ? content : <section className="card run-card" aria-label="Digest run">{content}</section>

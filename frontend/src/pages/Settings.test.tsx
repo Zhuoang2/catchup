@@ -91,6 +91,38 @@ describe('optional connections and save scope', () => {
       .toHaveTextContent('Saves the Model provider, Digest, and YouTube settings.')
   })
 
+  it('says a choice waits for a test or Save while the provider or address is not the saved one', async () => {
+    const { container } = render(<Settings/>)
+    await screen.findByLabelText('API key')
+    const base = screen.getByLabelText('Base URL')
+    const model = screen.getByLabelText('Model')
+    const reasoning = screen.getByLabelText('Reasoning')
+    fireEvent.change(base, { target: { value: 'https://other.example/v1' } })
+    expect(model).toHaveAccessibleDescription('Saved by the next successful test or by Save.')
+    expect(reasoning).toHaveAccessibleDescription(
+      'Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful. Saved by the next successful test or by Save.')
+    fireEvent.change(base, { target: { value: 'https://api.deepseek.com' } })
+    expect(model).toHaveAccessibleDescription('Saved as soon as you choose.')
+    expect(reasoning).toHaveAccessibleDescription(
+      'Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful. Saved as soon as you choose.')
+    fireEvent.change(screen.getByLabelText('Provider'), { target: { value: 'anthropic' } })
+    expect(model).toHaveAccessibleDescription('Saved by the next successful test or by Save.')
+    expect(reasoning).toHaveAccessibleDescription(
+      'Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful. Saved by the next successful test or by Save.')
+    await expectAccessible(container)
+  })
+
+  it('says Reasoning waits for a test or Save until a model is saved', async () => {
+    mockModelProvider({ saved: { base_url: 'https://api.deepseek.com', model_id: '',
+      key_set: true, api_key_last4: '1234' } })
+    const { container } = render(<Settings/>)
+    await screen.findByLabelText('API key')
+    expect(screen.getByLabelText('Model')).toHaveAccessibleDescription('Saved as soon as you choose.')
+    expect(screen.getByLabelText('Reasoning')).toHaveAccessibleDescription(
+      'Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful. Saved by the next successful test or by Save.')
+    await expectAccessible(container)
+  })
+
   it('shows Test X token once a token is typed or saved, and Remove X token only once one is saved', async () => {
     const first = render(<Settings/>)
     const input = await screen.findByLabelText('X API token')
@@ -134,6 +166,8 @@ describe('optional connections and save scope', () => {
     disconnect.focus()
     fireEvent.click(disconnect)
     expect(screen.getByText('Disconnect Chrome on this Mac? The extension stops working until you connect it again.')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Confirm disconnection' }))
+      .toHaveTextContent('Disconnect Chrome on this Mac? The extension stops working until you connect it again.')
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByRole('button', { name: 'Disconnect Chrome on this Mac' })).toHaveFocus()
@@ -145,6 +179,21 @@ describe('optional connections and save scope', () => {
     await screen.findByText('Chrome on this Mac disconnected.')
     expect(deletes()).toEqual([['/api/settings/extension-tokens/1', { method: 'DELETE' }]])
     expect(screen.getByRole('heading', { name: 'Connected browsers' })).toHaveFocus()
+    await expectAccessible(container)
+  })
+
+  it('returns focus to the Disconnect of the browser whose confirmation closed', async () => {
+    connections(false, [chrome, { ...chrome, id: 2, name: 'Firefox' }])
+    const { container } = render(<Settings/>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect Firefox' }))
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Disconnect Firefox' })).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect Chrome on this Mac' }))
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Disconnect Chrome on this Mac' })).toHaveFocus()
+    expect(deletes()).toHaveLength(0)
     await expectAccessible(container)
   })
 
@@ -855,7 +904,8 @@ describe('Settings results and focus', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     const alert = await screen.findByRole('alert')
     expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByLabelText(label).getAttribute('aria-describedby')?.split(' ')).toContain(alert.id)
+    if (label === 'Base URL') expect(screen.getByLabelText(label)).toHaveAttribute('aria-describedby', alert.id)
+    else expect(screen.getByLabelText(label).getAttribute('aria-describedby')?.split(' ')).toContain(alert.id)
     expect(alert).toHaveTextContent(message)
     expect(screen.getAllByText(message)).toHaveLength(1)
     expect(screen.getByLabelText('API key')).not.toHaveAttribute('aria-invalid')

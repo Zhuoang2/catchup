@@ -355,6 +355,24 @@ it('folds the index into one line in a narrow window', async () => {
   expect(screen.getByRole('navigation', { name: 'In this digest' }).firstElementChild).toHaveTextContent('In this digest')
 })
 
+it('folds the index when the window narrows', async () => {
+  let changed: () => void = () => {}
+  const list = { matches: false,
+    addEventListener: vi.fn((_: string, listener: () => void) => { changed = listener }),
+    removeEventListener: vi.fn() }
+  vi.stubGlobal('matchMedia', vi.fn(() => list))
+  const { container } = render(<MemoryRouter><DigestArticle digest={limitedDigest}/></MemoryRouter>)
+  const nav = screen.getByRole('navigation', { name: 'In this digest' })
+  expect(nav.querySelector('details')).toBeNull()
+  act(() => { list.matches = true; changed() })
+  const details = nav.querySelector('details')!
+  expect(details).toBeInTheDocument()
+  expect(nav.querySelectorAll('.toc-title')).toHaveLength(1)
+  expect(nav.querySelector('.toc-title')).toBe(details.querySelector('summary'))
+  await expectAccessible(container)
+  vi.unstubAllGlobals()
+})
+
 it('puts the limit line in the meta row', () => {
   const { container } = render(<MemoryRouter><DigestArticle digest={limitedDigest} topItems={5}/></MemoryRouter>)
   const row = container.querySelector('.digest-meta-row')

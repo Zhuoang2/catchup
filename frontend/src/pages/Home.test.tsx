@@ -142,8 +142,95 @@ it('links a failed X account to Settings', async () => {
   const bar = await screen.findByRole('region', { name: 'Digest run' })
   expect(bar.querySelectorAll('.check-row')).toHaveLength(1)
   expect(bar.querySelector('.check-title')).toHaveTextContent('@devrel, Blog')
+  const row = bar.querySelector<HTMLElement>('.check-row')!
+  expect(row).toHaveTextContent('Failed')
+  expect(within(row).getAllByText('X token needed')).toHaveLength(1)
   expect(within(bar).getAllByRole('link', { name: 'Check the X token in Settings' })).toHaveLength(1)
   expect(within(bar).getByRole('link', { name: 'Check the X token in Settings' })).toHaveAttribute('href', '/settings')
+  await expectAccessible(container)
+})
+
+it('does not send a rate-limited X account to Settings', async () => {
+  const { container } = mockPage({ latest: digest, sources: [{ id: 5, kind: 'x' }, { id: 6, kind: 'x' }],
+    run: { ...run, status: 'no_new_content', prompt_tokens: 0, completion_tokens: 0, source_checks: [
+      check(5, '@devrel', 'failed', 'X is rate limiting requests.', false, true),
+      check(6, '@writer', 'failed', 'X token needed'),
+    ] } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  const rows = Array.from(bar.querySelectorAll<HTMLElement>('.check-row'))
+  expect(rows.map(row => row.querySelector('.check-title')?.textContent)).toEqual(['@devrel', '@writer'])
+  expect(rows[0]).toHaveTextContent('Rate limited · try later')
+  expect(rows[0]).not.toHaveTextContent('X is rate limiting requests.')
+  expect(within(rows[0]).queryByRole('link', { name: 'Check the X token in Settings' })).toBeNull()
+  expect(within(rows[1]).getByRole('link', { name: 'Check the X token in Settings' })).toHaveAttribute('href', '/settings')
+  await expectAccessible(container)
+})
+
+it("keeps the disclosure's list to each source's outcome", async () => {
+  const { container } = mockPage({ latest: digest, sources: [{ id: 5, kind: 'x' }, { id: 2, kind: 'feed' }],
+    run: { ...run, source_checks: [
+      check(5, '@devrel', 'failed', 'X token needed'), check(2, 'Blog', 'new_items', null, true),
+    ] } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  const attention = within(bar).getByText('Needs attention').nextElementSibling as HTMLElement
+  expect(within(attention).getAllByRole('link', { name: 'Check the X token in Settings' })).toHaveLength(1)
+  const gap = within(attention).getByText('Older items may have dropped off the feed between checks.')
+  expect(gap).toHaveClass('check-note')
+  expect(gap).not.toHaveClass('check-error')
+  const details = bar.querySelector('details')!
+  expect(details).toHaveTextContent('Failed')
+  expect(details).toHaveTextContent('X token needed')
+  expect(details).toHaveTextContent('New items')
+  expect(details).toHaveTextContent('Possible gap')
+  expect(within(details).queryByRole('link', { name: 'Check the X token in Settings' })).toBeNull()
+  expect(details).not.toHaveTextContent('Older items may have dropped off the feed between checks.')
+  await expectAccessible(container)
+})
+
+it('counts one source that needs attention after a saved digest', async () => {
+  const { container } = mockPage({ latest: digest, run: { ...run, status: 'succeeded',
+    digest_id: 4, digest_item_count: 5, digest_update_count: 0, source_checks: [
+      check(1, 'A', 'failed', 'E1'), check(2, 'B', 'new_items', null), check(3, 'C', 'no_new_items', null),
+    ] } })
+  await screen.findByRole('region', { name: 'Digest run' })
+  expect(runStatus().textContent).toBe('Digest ready: 5 items · 1 source needs attention')
+  await expectAccessible(container)
+})
+
+it('shows no source list before the first check', async () => {
+  const { container } = mockPage({ latest: digest, run: { ...run, status: 'queued', source_checks: [] } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  expect(bar.querySelector('details')).toBeNull()
+  expect(within(bar).queryByText('Needs attention')).toBeNull()
+  await expectAccessible(container)
+})
+
+it('keeps the usual no-new-content line when a run has no source checks', async () => {
+  const { container } = mockPage({ latest: digest, run: { ...run, status: 'no_new_content',
+    source_checks: [], prompt_tokens: 0, completion_tokens: 0 } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  expect(bar.querySelector('.result-meta')?.textContent)
+    .toBe('No new content · Nothing new since your last digest · Tokens: 0 in / 0 out')
+  expect(runStatus().textContent).toBe('No new content')
+  await expectAccessible(container)
+})
+
+it('does not group failed sources without an error', async () => {
+  const { container } = mockPage({ latest: digest, run: { ...run, status: 'no_new_content', source_checks: [
+    check(1, 'A', 'failed', null), check(2, 'B', 'failed', null), check(3, 'C', 'no_new_items', null),
+  ] } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  expect(Array.from(bar.querySelectorAll('.check-row .check-title')).map(title => title.textContent)).toEqual(['A', 'B'])
+  await expectAccessible(container)
+})
+
+it('links only a failed X account to Settings', async () => {
+  const { container } = mockPage({ latest: digest, sources: [{ id: 5, kind: 'x' }],
+    run: { ...run, status: 'succeeded', digest_id: 4, digest_item_count: 2, digest_update_count: 0,
+      source_checks: [check(5, '@devrel', 'new_items', null, true)] } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  expect(bar.querySelector('.check-row .check-title')).toHaveTextContent('@devrel')
+  expect(within(bar).queryByRole('link', { name: 'Check the X token in Settings' })).toBeNull()
   await expectAccessible(container)
 })
 
@@ -425,6 +512,7 @@ it.each([
   const { container } = mockPage({ ready, sources: [...list], latest: digest })
   expect(await screen.findByRole('heading', { name: 'Technology' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: primary })).toHaveClass('btn-primary')
+  expect(screen.getByRole('link', { name: primary })).not.toHaveClass('btn-lg')
   expect(container.querySelectorAll('.btn-primary')).toHaveLength(1)
   expect(screen.getByRole('button', { name: 'Generate digest' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Generate digest' })).toHaveAccessibleDescription(reason)

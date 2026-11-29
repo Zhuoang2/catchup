@@ -3231,3 +3231,29 @@ Real usage records for the technical spec, alpha reflection, and final report. E
 - **Tests and failures:** Observed the expected red tests before each group. All 31 named mutations failed their prescribed selections and were restored with exact before/after diff comparisons. Corrected a new Settings test's out-of-scope helper reference, and aligned its drafted confirmation label and spending note to the design. No unlisted existing test was changed; all existing accessibility checks remained. No plan contradiction or access blocker was found.
 - **Final checks:** Backend **1459 passed, 2 existing Pydantic fixture warnings in 44.21s**. Frontend **458 tests in 16 files**, build **43 modules, 215ms**. Extension **169 tests in 7 files**, build **10 modules, 146ms**, including its build-content check. Strict OpenSpec validation and `git diff --check` passed. Both locked npm offline installs succeeded. All new/changed test names, scenario mappings, permitted existing-test edits, red results, and individual mutation outcomes are in `docs/process/test-report-polish-main-screens.md`.
 - **Not performed:** Docker build/smoke, live browser check, design measurements, and after screenshots, reserved for Claude Code review. No server, port-8800 change, publication, real credential, new dependency, or protected plan/evidence-file change.
+
+## 2026-11-28 — `polish-main-screens` (#11): Fix round 1 (Factory Droid)
+
+- **Prompt as run (verbatim excerpts):**
+  > Fix round 1 of the OpenSpec change `polish-main-screens` (issue #11).
+  >
+  > Claude Code reviewed your first run and planned task group 8 in `openspec/changes/polish-main-screens/tasks.md` (commit "openspec: plan fix round 1 for polish-main-screens (#11)" and the commit after it, if any).
+  >
+  > Your earlier worktree was removed.
+  >
+  > Then do tasks 8.1 to 8.4, in order.
+  >
+  > Write the tests of 8.1 first and run them.
+  >
+  > The tests listed under "Fail today" must fail for the reason given before you change the code; the others are expected to pass today, so record that they passed.
+  >
+  > Commit when group 8 is done, naming in the commit message every existing test you changed.
+  >
+  > Task 8.4 adds a "Fix round 1" section to `docs/process/test-report-polish-main-screens.md` and a Droid entry for this round after the latest entry in `docs/process/ai-usage-log.md`, with a faithful excerpt of this prompt (quote its real sentences) and no session id.
+- **Tool/model:** Factory Droid, GPT-6.1 Sol (runtime session metadata).
+- **Decision boundary:** Claude Code planned group 8 after reviewing the first run, including the corrected D1/D2 bullets and fresh-eyes amendment. Droid implemented that plan starting at `f060094` in the review worktree; no separate user approval of the fix-round choices is claimed.
+- **Outcome:** Completed 8.1–8.4. Rate-limited X checks no longer offer the Settings remedy; the every-source disclosure retains outcomes but omits duplicate remediation and gap notes. Latest's app-main and run-bar spacing now match corrected D1. No other production behavior changed. Added 14 frontend cases and extended only the six existing definitions permitted by 8.1, keeping accessibility checks.
+- **Tests and failures:** Before code, the specified three tests failed and the other 365 tests in six files passed, including every pass-today case. After the minimal fixes, all 472 frontend tests and the build passed. All 24 isolated mutation runs (V1–V23, with both V5 variants separately) failed as specified and were restored with exact whole-diff comparisons. V23 failed all three prescribed Base URL tests while Model passed. Recorded V19's shared-ref alternative as equivalent and did not run it.
+- **Final checks:** Backend **1459 passed, 2 existing Pydantic fixture warnings, 40.58s**. Frontend **472 passed / 16 files, 8.00s**, build **43 modules / 88ms**. Extension **169 passed / 7 files, 3.91s**, build **10 modules / 59ms**, including its build-content check. Strict OpenSpec validation and `git diff --check` passed. Node 22.17.1, offline tests, no installs or dependency changes. Full test names, scenario mappings, six existing-test changes and reasons, expected reds, and individual mutation results are in the test report's Fix round 1 section.
+- **Problems / adjustment:** No unexpected test baseline, plan contradiction, survivor, or access blocker. The prompt required a real-sentence excerpt rather than the earlier run's paraphrase; this entry quotes the actual resumed prompt.
+- **Not performed in this round:** Docker build/smoke, live browser check, measurements, or after screenshots, reserved for Claude Code review. No running server or port 8800, 8811, or 18909 was touched. No push, merge, tag, PR, archive, secret, or protected planning/evidence-file edit.

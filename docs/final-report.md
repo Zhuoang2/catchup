@@ -58,7 +58,7 @@ CatchUp is one program on the user's computer: a web app, a background run that 
 ![CatchUp architecture](../assets/final/catchup-architecture.png)
 **Figure 2.** [[REFRESH: render `assets/final/catchup-architecture.html` to `assets/final/catchup-architecture.png` and check that it matches the frozen commit]] The numbers match the steps below.
 
-**Architecture.** One FastAPI process serves the JSON API and the built React app and stores everything in SQLite. It runs from source or as one Docker image and answers only requests addressed to the user's own computer; there are no accounts. The installable web app has five screens: Latest, Sources, History, a digest view, and Settings. A Chrome and Edge extension follows the current site or saves the current page for the next digest, with a token from Settings.
+**Architecture.** One FastAPI process serves the JSON API and the built React app and stores everything in SQLite. It runs from source or as one Docker image and answers only requests addressed to the user's own computer; there are no accounts. The installable web app has six screens: Latest, Sources, History, Bookmarks, a digest view, and Settings. A Chrome and Edge extension follows the current site or saves the current page for the next digest, with a token from Settings.
 
 **A digest run.**
 
@@ -73,14 +73,20 @@ CatchUp is one program on the user's computer: a web app, a background run that 
 |---|---|---|
 | Model settings (OpenAI-compatible, Anthropic, Reasoning) | [[REFRESH: status at the freeze]] | key stored encrypted, shown by its last four characters |
 | Sources: feeds, Bluesky, Mastodon, podcasts, YouTube, X, Bilibili via RSSHub | [[REFRESH: status at the freeze]] | Reddit ended its feeds on 2026-11-13; YouTube captions are opt-in because YouTube's terms do not allow automated access |
-| Digest run, topics, Latest, History | [[REFRESH: status at the freeze]] | |
+| Digest run, topics, Latest, History | [[REFRESH: status at the freeze]] | screens reworked after a design and accessibility review (#11, D-047) |
 | Linked pages and author replies (Off, Shallow, Normal, Deep) | [[REFRESH: status at the freeze]] | Deep reads twice Normal's links and limits (D-044) |
 | Images from source sites, with captions | [[REFRESH: status at the freeze]] | never shown from addresses on the local network (D-033) |
 | Browser extension (Chrome, Edge) | [[REFRESH: status at the freeze]] | installed by hand |
 | Bookmarks, likes, and feedback (#8) | [[REFRESH: status at the freeze]] | recorded only; never sent to the model (D-045) |
 | Items to show: the N most important (#9) | [[REFRESH: status at the freeze]] | rated in the summary call; "Show all" shows the rest (D-046) |
 
-[[REFRESH: two or three screenshots from the demo instance at the frozen commit, saved in `assets/final/`: Latest digest; a run in progress; Settings or the extension]]
+![Latest with the newest digest](../assets/final/screen-latest.png)
+**Figure 3.** Latest with the newest digest: the Generate bar, the digest's date and counts, a note that only the 10 most important of the 15 items in topics are shown, the index of topics, and the first topic.
+
+![Latest during a run](../assets/final/screen-run.png)
+**Figure 4.** Latest during a run: the stages, a source that needs attention with a link to the setting that fixes it, and the newest digest below.
+
+Both screenshots show invented sources, summarized by a local stand-in model, at a 1440×900 window ([[REFRESH: retake Figures 3 and 4 at the frozen commit if a screen changed after #11 (384e22b), with `openspec/changes/archive/2026-11-28-polish-main-screens/demo/`]]).
 
 **Decisions that shaped the design.**
 
@@ -105,7 +111,7 @@ AI tools did most of the building and much of the checking; the user decided wha
 | Code generation and refactoring | Droid implements each approved `tasks.md` in a separate git worktree and commits per task group; Claude Code makes small fixes in its review commits, within the limits in `AGENTS.md`. Refactors: the context-fetch budget (2026-11-16) and the cleanup of fix-round layering (#60). | [[REFRESH: non-merge commits on main and their co-author trailers (the factory-droid bot and Claude)]] |
 | Automated testing | test-first with the `tdd` skill (D-016); tests use a simulated model and no network; reviews mutate the code on purpose to find tests that cannot fail | Section 4; test reports in `docs/process/` |
 | Code review and quality assurance | after every Droid run: Claude Code's `/code-review` for bugs, and a helper agent that checks the diff against the spec; before every Droid run: a fresh helper agent checks the task list for false assumptions (D-023) | a review caught a page that could make CatchUp send it the stored model key (2026-10-03); research for the extension found that any website could start a paid run (#59) |
-| UI/UX prototyping | five HTML prototype directions, a design brief, a design review, and the chosen direction C7 ported into a hand-written CSS design system (D-015, `redesign-ui-ux`); icon options rendered and compared at 16 px (D-039) | `openspec/changes/archive/2026-10-14-redesign-ui-ux/prototypes/` |
+| UI/UX prototyping | five HTML prototype directions, a design brief, a design review, and the chosen direction C7 ported into a hand-written CSS design system (D-015, `redesign-ui-ux`); icon options rendered and compared at 16 px (D-039); for the final polish (#11, D-047), a helper agent reviewed screenshots and the running app (18 usability and 7 accessibility findings, each checked by Claude Code), and two proposals were prototyped as CSS and JavaScript injected into the running app and measured in the browser: the chosen one moved the newest digest's first topic from 562 to 441 px below the top of a 1440×900 window (target: 450 px) | `openspec/changes/archive/2026-10-14-redesign-ui-ux/prototypes/`; `openspec/changes/archive/2026-11-28-polish-main-screens/` (screenshots before, of both prototypes, and after) |
 | CI/CD and deployment | GitHub Actions run backend, frontend, extension, and Docker checks on every push and PR, and three are required before a merge (D-010, D-012); tagged releases publish a multi-architecture image to GHCR; `scripts/docker-smoke.sh` checks the image; a helper agent installed CatchUp from the README alone on a clean system (#13) | `.github/workflows/ci.yml`, `.github/workflows/release.yml`; [[REFRESH: latest release tag and date (v1.0.0 if approved on 2026-12-08)]] |
 
 ## 4. Testing and quality
@@ -172,8 +178,8 @@ CatchUp is a one-person project, so "team" here means one person and the agents 
 | Coverage history | `docs/process/coverage-summary.md` |
 | Instructions for both agents | `AGENTS.md` |
 | CI and release workflows | `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `scripts/docker-smoke.sh` |
-| UI prototypes and design review | `openspec/changes/archive/2026-10-14-redesign-ui-ux/` |
+| UI prototypes and design reviews | `openspec/changes/archive/2026-10-14-redesign-ui-ux/`, `openspec/changes/archive/2026-11-28-polish-main-screens/` |
 | Earlier deliverables | `docs/proposal.md`, `docs/technical-spec.md`, `docs/alpha-release.md` |
 | Backlog and board | <https://github.com/Zhuoang2/catchup/issues>; [[REFRESH: public board URL]] |
 | Release | [[REFRESH: release URL and image tag]] |
-| Issues cited | #8, #9, #10, #13, #14, #32, #54, #59, #60, #105 |
+| Issues cited | #8, #9, #10, #11, #13, #14, #32, #54, #59, #60, #105 |

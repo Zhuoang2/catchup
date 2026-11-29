@@ -33,9 +33,9 @@ export default function DigestView() {
   }, [id])
   if (error) return <section className="page page-digest">
     <PageHead title="Could not load digest"/>
-    <p role="alert">{error}</p><p className="back-link"><Link to="/digests">← All digests</Link></p>
+    <p role="alert">{error}</p><p className="back-link"><Link to="/digests">← History</Link></p>
   </section>
   if (!digest) return <section className="page page-digest"><PageHead title="Loading digest…"/></section>
   return <DigestArticle digest={digest} showImages={showImages} topItems={topItems}
-    headEnd={<p className="back-link"><Link to="/digests">← All digests</Link></p>}/>
+    headEnd={<p className="back-link"><Link to="/digests">← History</Link></p>}/>
 }

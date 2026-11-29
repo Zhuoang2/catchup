@@ -1,0 +1,17 @@
+[
+ {
+  "name": "06-latest-running-1440",
+  "path": "/",
+  "width": 1440,
+  "full": false,
+  "wait": 2000
+ },
+ {
+  "name": "06-latest-running-390",
+  "path": "/",
+  "width": 390,
+  "mobile": true,
+  "full": false,
+  "wait": 2000
+ }
+]

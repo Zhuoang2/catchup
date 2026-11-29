@@ -33,11 +33,11 @@ The system SHALL use a light or dark theme according to the operating system's c
 
 ### Requirement: Digest reading layout
 A digest SHALL open with:
-- a masthead: the full masthead with today's date on the main screen, and a compact one-row masthead when a saved digest is opened from History
+- a masthead: the full masthead with today's date on the main screen while it shows no digest, and a compact one-row masthead whenever a digest is shown, on the main screen and when a saved digest is opened from History
 - a headline with the digest's edition number, date, and time
 - its item count, source count, model, and token totals
 
-When the digest has more than one section, an index of its topics and of Creator updates MUST follow. Each topic MUST be a section row: its title and overview beside its items. Each item MUST show:
+When the digest has more than one section, an index of its topics and of Creator updates MUST follow. In a window 640 px wide or narrower, the index MUST start folded into one line that names it and its number of sections, such as "In this digest · 7 sections", and MUST open to show its entries. Each topic MUST be a section row: its title and overview beside its items. Each item MUST show:
 - its source kind
 - its source name and publish time
 - its title linked to the original
@@ -69,7 +69,7 @@ In windows wider than 1100 px, each item MUST be a row of its topic: its source 
 
 #### Scenario: Same digest in both places
 - **WHEN** the main screen shows digest No. 7, and the user then opens No. 7 from History
-- **THEN** both show the same headline, index, topics, items, marks, and Creator updates. They differ only in the masthead, the main screen's run bar, and the saved digest's link back to all digests
+- **THEN** both show the same compact masthead, headline, index, topics, items, marks, and Creator updates. They differ only in the main screen's run bar and the saved digest's link back to History
 
 #### Scenario: Item with also-read links
 - **WHEN** an item's summary used a GitHub release page and a changelog page
@@ -82,6 +82,14 @@ In windows wider than 1100 px, each item MUST be a row of its topic: its source 
 #### Scenario: Item controls after the summary
 - **WHEN** a digest is opened in a 420 px wide window
 - **THEN** each topic item's controls follow its summary, and "Also read" when it has one
+
+#### Scenario: Masthead before the first digest
+- **WHEN** no digest has been saved and the user opens the main screen
+- **THEN** the full masthead with today's date is shown
+
+#### Scenario: Index on a phone
+- **WHEN** a digest with six topics and Creator updates is opened in a 390 px wide window
+- **THEN** the index shows one line, "In this digest · 7 sections", and opening it lists the six topics and Creator updates
 
 ### Requirement: Readable Creator updates
 Creator updates SHALL be grouped by source, and each group shows the source kind. Each item SHALL show its title linked to the original, its publish time, and its reason, in sentence case at a readable size, keeping proper nouns such as "YouTube" as written.
@@ -98,6 +106,7 @@ Each screen state SHALL offer at most one primary action. A state where nothing 
 - **a configuration error:** check settings
 - **another failed run:** try again
 - **an open source preview:** confirm the source
+- **an X token asked for on the Sources page:** save the token and preview, with Preview as a secondary action
 
 These states apply whether or not the main screen shows a digest. Other actions remain available as secondary actions.
 
@@ -113,11 +122,17 @@ These states apply whether or not the main screen shows a digest. Other actions 
 - **WHEN** a run has just saved a digest
 - **THEN** the new digest is shown, no primary action is offered, Generate digest remains available as a secondary action, and no "View digest" action is shown
 
+#### Scenario: X token asked for
+- **WHEN** no X token is saved and the user previews `https://x.com/simonw` on the Sources page
+- **THEN** "Save and preview" is the only primary action, and Preview is shown as a secondary action
+
 ### Requirement: Side information reflects the state
 On wide windows, Sources and History SHALL show side information beside the main content. So SHALL the main screen while it shows no digest. It MUST describe the actual state:
-- On first run, getting-started steps instead of source counts.
+- On first run, and while no source has been added, getting-started steps instead of source counts. Once the model is set up, its step MUST be shown as done.
 - On an empty history, no archive counts.
 - Otherwise, real counts: on the main screen, sources by kind; on History, the archive.
+
+History's side information MUST also show how many items are bookmarked, with a link to the Bookmarks screen, or say how to bookmark one when none is.
 
 When the main screen shows a digest, it SHALL show no side information, and the number of sources SHALL be shown in the run bar instead. On narrow windows, the side information follows the main content.
 
@@ -129,8 +144,18 @@ When the main screen shows a digest, it SHALL show no side information, and the 
 - **WHEN** a digest has been saved and the user opens the main screen in a 1440 px wide window
 - **THEN** the digest uses the full content width, no side information is shown, and the run bar shows the number of sources
 
+#### Scenario: Model set up, no source yet
+- **WHEN** a model is configured, no source has been added, and the user opens the main screen
+- **THEN** the side information shows the getting-started steps with "Set up your model" done, and no source counts
+
+#### Scenario: Bookmarks counted on History
+- **WHEN** four items are bookmarked and the user opens History
+- **THEN** the side information says that four items are bookmarked and links to the Bookmarks screen
+
 ### Requirement: Sources show their kind and confirm deletion inline
-Each saved source SHALL show its kind as visible text (Website feed, Podcast, YouTube channel, X account, Bilibili uploader, or Saved from browser), its feed URL in full (wrapping when long), and its last check outcome and time. An X account shows its profile address, and a Bilibili uploader its space address, in place of a feed URL. The built-in "Saved from browser" source SHALL show how many pages are waiting, in place of a feed URL and check outcome. Deleting a source MUST ask for confirmation in place and say that saved digests remain available.
+Each saved source SHALL show its kind as visible text (Website feed, Podcast, YouTube channel, X account, Bilibili uploader, or Saved from browser), its feed URL in full (wrapping when long), and its last check outcome and time. An X account shows its profile address, and a Bilibili uploader its space address, in place of a feed URL. The built-in "Saved from browser" source SHALL show how many pages are waiting, in place of a feed URL and check outcome.
+
+When a source's last check failed, its row SHALL show that check's error under its address, and a failed X account's row SHALL also link to Settings to check the X token. A rate-limited source shows that it is rate limited instead of its error. When a source's last check flagged a possible gap, its row SHALL say in visible text that older items may have dropped off the feed between checks. Deleting a source MUST ask for confirmation in place and say that saved digests remain available.
 
 #### Scenario: Delete confirmation
 - **WHEN** the user chooses Delete on a source
@@ -144,21 +169,34 @@ Each saved source SHALL show its kind as visible text (Website feed, Podcast, Yo
 - **WHEN** the uploader `2267573` is followed
 - **THEN** its row shows "Bilibili uploader" and `https://space.bilibili.com/2267573`
 
+#### Scenario: Failed source shows why
+- **WHEN** an X account's last check failed with "X token needed"
+- **THEN** its row shows "Failed", "Last check: X token needed", and a link to Settings
+
+#### Scenario: Possible gap explained
+- **WHEN** a website feed's last check found new items and flagged a possible gap
+- **THEN** its row shows "Possible gap" and says that older items may have dropped off the feed between checks
+
 ### Requirement: Settings explain risk and keep secrets out of view
-Settings SHALL group fields into Model provider, Digest, and YouTube, with separate groups for the browser extension and for X accounts.
+Settings SHALL group fields into three numbered steps, Model provider, Digest, and YouTube, which Save saves, followed by "Optional connections": a group for the browser extension and one for X accounts, which act as soon as they are used. The save bar MUST say which groups Save saves. The Model and Reasoning choices MUST each say when they are saved: as soon as they are chosen while no new key is typed and the provider and base URL are the saved ones, and otherwise by the next successful test or by Save.
 - A saved API key, and a saved X token, MUST each be shown as text naming only its last four characters, never in an input placeholder.
 - The YouTube caption risk note MUST appear directly with the "Fetch captions locally" toggle and be associated with it for assistive technology.
-- A toggle's clickable area MUST be limited to the control and its label.
+- The clickable area of a toggle, and of a button, MUST be limited to the control and its label.
 
 #### Scenario: Saved key
 - **WHEN** a key is saved and the user opens Settings
 - **THEN** the page reads "Saved key ending in 3f9a", and the key input is empty
 
+#### Scenario: Optional connections
+- **WHEN** the user opens Settings
+- **THEN** Model provider, Digest, and YouTube are numbered steps 1 to 3, and Browser extension and X accounts follow under "Optional connections" without step numbers
+
 ### Requirement: Keyboard and screen-reader support
 The system SHALL support keyboard and assistive technology use:
 - The skip link and the digest index MUST move keyboard focus to their targets, not only scroll.
 - Generated digest text MUST carry the language it was written in.
-- Run progress and the run result MUST be announced through one persistent status region.
+- Item titles and source names whose letters are mostly Chinese characters, with no Japanese kana, MUST be marked as Chinese, in digests, on the Bookmarks screen, in a run's source checks, and on the Sources screen. Other item titles and source names keep the page language.
+- Run progress and the run result MUST be announced through one persistent status region. When sources need attention after a run, the announcement MUST say how many.
 - When a run's saved digest replaces the digest shown on the main screen, keyboard focus MUST NOT move, except when focus is on a control of an item in the replaced digest, or on its button that shows all items or the most important ones; then it moves as "Bookmark, like, and give feedback on digest items" and "Show only the most important items" say.
 - The progress bar MUST have an accessible name.
 - Field errors and hints MUST be linked to their inputs, and invalid inputs marked invalid.
@@ -171,7 +209,7 @@ The system SHALL support keyboard and assistive technology use:
 
 #### Scenario: Chinese digest
 - **WHEN** a digest written in Simplified Chinese is shown
-- **THEN** its topic titles, overviews, and summaries are marked as Simplified Chinese, and item titles keep the page language
+- **THEN** its topic titles, overviews, and summaries are marked as Simplified Chinese, and item titles in English keep the page language
 
 #### Scenario: Run finishes
 - **WHEN** a run finishes with a saved digest while the user is on the main screen, and focus is not on an item's control or on the button that shows all items or the most important ones
@@ -189,13 +227,23 @@ The system SHALL support keyboard and assistive technology use:
 - **WHEN** the main screen shows digest No. 3
 - **THEN** the document title names the main screen and edition No. 3, and differs from the title of digest No. 3 opened from History
 
+#### Scenario: Chinese title in an English digest
+- **WHEN** a digest written in English has the item "旧城更新里的步行街实验" from the source "城市与设计", and the item "Rust 2.0 发布" from the source "Field Notes"
+- **THEN** the first item's title and source name are marked as Chinese, and the second item's title and source name keep the page language
+
+#### Scenario: Run finishes with sources that need attention
+- **WHEN** a run saves a digest with 5 items, and one source's check failed
+- **THEN** the status region announces "Digest ready: 5 items · 1 source needs attention"
+
 ### Requirement: Main screen shows the latest digest
 The main screen SHALL show the newest saved digest in the digest reading layout, without another click. A run bar above the digest SHALL offer Generate and show:
 - the number of sources, with a link to manage them
-- while a run is active: its stage, its progress, and each source's check outcome
+- while a run is active: its stage, its progress, the sources that need attention so far, and "Show every source (N)", which shows each checked source's outcome
 - after a run ends: its result, the counts of held-back items, and the sources that need attention
 
-A source needs attention when its check in that run failed, including a rate limit, or flagged a possible gap. Each one MUST be shown with its outcome, and with its error when it has one. A rate-limited source is shown as rate limited in place of its error. When no source needs attention, the main screen MUST NOT show a source list for the ended run. Each source's last outcome stays available on the Sources screen. The same rule applies to the result of an ended run when no digest has been saved yet.
+The result of a run that saved a digest MUST name the digest by its edition number, as "Digest No. <edition> is ready", with its item count and token totals, and without a source count. When a run found no new content and every source's check failed, the result MUST say, after saying that there is no new content, that none of the sources could be checked, with their number.
+
+A source needs attention when its check in that run failed, including a rate limit, or flagged a possible gap. Each one MUST be shown with its outcome, and with its error when it has one. Sources whose checks failed with the same error MUST be shown as one entry that names them all, with the error once. A failed X account MUST also link to Settings to check the X token. A source that flagged a possible gap MUST say that older items may have dropped off the feed between checks. A rate-limited source is shown as rate limited in place of its error. When no source needs attention, the main screen MUST NOT show a source list for the ended run. Each source's last outcome stays available on the Sources screen. The same rule applies to the result of an ended run when no digest has been saved yet.
 
 While a run is active, and after a run ends with no new content or fails, the digest already shown MUST stay visible. When a run saves a digest, that digest MUST replace the one shown, without reloading the page. When no digest has been saved, the main screen SHALL guide the user instead, as described under "One primary action per state". The navigation SHALL name the main screen "Latest".
 
@@ -212,16 +260,16 @@ While a run is active, and after a run ends with no new content or fails, the di
 - **THEN** the run bar says that there is no new content and shows that source as rate limited, and digest No. 12 stays shown
 
 #### Scenario: Every source fine after a run
-- **WHEN** a run with three sources saves a digest, and every source's check found new items or no new items without a possible gap
-- **THEN** the run bar shows the result with three sources and no source list
+- **WHEN** a run with three sources saves digest No. 5, and every source's check found new items or no new items without a possible gap
+- **THEN** the run bar says "Digest No. 5 is ready" with its item count and token totals, shows no source count in that line, and shows no source list
 
 #### Scenario: Some sources need attention after a run
 - **WHEN** a run with three sources ends, one source failed with an error, one flagged a possible gap, and one found new items
-- **THEN** the run bar lists the failed source with its error and the source with the possible gap, and does not list the third source
+- **THEN** the run bar lists the failed source with its error and the source with the possible gap, with a line saying that older items may have dropped off the feed between checks, and does not list the third source
 
 #### Scenario: Every checked source shown during a run
 - **WHEN** a run is active and two of three sources have been checked, one with new items and one with no new items
-- **THEN** the run bar lists both checked sources with their outcomes
+- **THEN** the run bar lists neither source, and opening "Show every source (2)" shows both with their outcomes
 
 #### Scenario: No digest yet
 - **WHEN** a model is configured, a source is added, and no digest has been saved
@@ -230,6 +278,14 @@ While a run is active, and after a run ends with no new content or fails, the di
 #### Scenario: Navigation
 - **WHEN** the user opens any screen
 - **THEN** the first navigation item reads "Latest" and leads to the main screen
+
+#### Scenario: No source could be checked
+- **WHEN** the main screen shows digest No. 12, and a run with eight sources ends with no new content after every check failed with "The source host could not be resolved."
+- **THEN** the run bar says that there is no new content and that none of the 8 sources could be checked, shows one entry that names the eight sources with that error once, and digest No. 12 stays shown
+
+#### Scenario: Failed X account
+- **WHEN** a run ends after an X account's check failed with "X token needed"
+- **THEN** the run bar lists that account with "Failed", its error, and a link to Settings
 
 ### Requirement: Show chosen images from their source sites
 In the digest reading layout, an item's chosen images SHALL appear under its summary, in the summary's column, in the order chosen. Each image MUST:
@@ -280,26 +336,42 @@ An image whose address names this computer or a device on a local network, by th
 Settings SHALL have a "Browser extension" group with:
 - "Connect a browser", which asks for the browser's name;
 - the new token, shown once in a read-only field with a Copy button, and a note that it is shown only once;
-- the list of connected browsers, each with its name, connection date, last use, and "Disconnect".
+- the list of connected browsers, each with its name, connection date, last use, and "Disconnect", or a line saying "No browser connected yet." when there is none.
 
-The token field and the note MUST be associated for assistive technology, and copying MUST announce its result.
+The token field and the note MUST be associated for assistive technology, and copying MUST announce its result. "Disconnect" MUST ask for confirmation in place, and say that the extension stops working until the browser is connected again.
 
 #### Scenario: Copy the token
 - **WHEN** the user connects a browser and chooses Copy
 - **THEN** the token is copied, and the result is announced
 
-### Requirement: Ask for the X token where it is needed
-When a preview on the Sources page reports that an X token is needed, the page SHALL show, in place, a password field for the token, a link to how to get one, and "Save and preview". Saving MUST store the token as Settings does, then preview the same address again. The field and its explanation MUST be associated for assistive technology, and the result MUST be announced.
+#### Scenario: Disconnect asks first
+- **WHEN** the user chooses Disconnect on "Chrome on this Mac"
+- **THEN** that row asks "Disconnect Chrome on this Mac? The extension stops working until you connect it again." with Disconnect and Cancel, and nothing is disconnected until the user confirms
 
-Settings SHALL have an "X accounts" group with the token field, "Test", "Remove", and "Delete all X data". "Delete all X data" MUST ask for confirmation in place, say that it also removes followed accounts' items from saved digests, and say that pages saved from X with the extension stay. The group SHALL say that reads are billed to the user's X developer account, and that a spending limit can be set in the X console.
+#### Scenario: No browser connected
+- **WHEN** no browser is connected and the user opens Settings
+- **THEN** the "Connected browsers" list says "No browser connected yet."
+
+### Requirement: Ask for the X token where it is needed
+When a preview on the Sources page reports that an X token is needed, the page SHALL show, in place, a notice that following X accounts needs the user's own X API token, and that reads are billed to their X developer account; a password field for the token; a link to how to get one; and "Save and preview". The address MUST NOT be marked invalid, and no error is shown for it. The token field MUST receive focus, and the notice MUST be associated with it for assistive technology. Saving MUST store the token as Settings does, then preview the same address again. The field and its explanation MUST be associated for assistive technology, and the result MUST be announced.
+
+Settings SHALL have an "X accounts" group with the token field, "Test" when a token is saved or typed, "Remove" when a token is saved, and "Delete all X data". "Remove" MUST ask for confirmation in place and say that X accounts are not checked until a token is saved again. "Delete all X data" MUST ask for confirmation in place, say that it also removes followed accounts' items from saved digests, and say that pages saved from X with the extension stay. The group SHALL say that reads are billed to the user's X developer account, and that a spending limit can be set in the X console, with a link named for where it leads.
 
 #### Scenario: Token asked in place
 - **WHEN** no X token is saved and the user previews `https://x.com/simonw` on the Sources page
-- **THEN** the page asks for the token in place, and after "Save and preview" shows the account's preview
+- **THEN** the page asks for the token in place, without marking the address invalid, focus is on the token field, and after "Save and preview" shows the account's preview
 
 #### Scenario: First run with X
 - **WHEN** no model key and no X token are saved, and the user opens Settings
 - **THEN** the "X accounts" group is optional, and saving the model settings does not require an X token
+
+#### Scenario: No X token saved
+- **WHEN** no X token is saved, the token field is empty, and the user opens Settings
+- **THEN** the "X accounts" group offers "Save X token" and "Delete all X data", and neither "Test X token" nor "Remove X token"
+
+#### Scenario: Remove the X token
+- **WHEN** a token is saved and the user chooses "Remove X token"
+- **THEN** the group asks "Remove the X token? X accounts are not checked until you save a token again." with Remove and Cancel, and the token stays saved until the user confirms
 
 ### Requirement: Show Settings save results at Save
 When the user clicks **Save** in Settings, the result SHALL appear in the save bar next to Save. The save bar MUST contain a status region that is on the page, empty, before any result.
@@ -340,7 +412,13 @@ The web interface SHALL keep keyboard focus and screen-reader announcements when
   - "Delete all X data" in Settings: Cancel in its confirmation;
   - Cancel in that confirmation: "Delete all X data";
   - Delete X data, after the deletion succeeds: the X accounts heading;
-  - Disconnect for a browser, after it succeeds: the "Connected browsers" heading;
+  - "Remove X token" in Settings: Cancel in its confirmation;
+  - Cancel in that confirmation: "Remove X token";
+  - Remove in that confirmation, after the token is removed: the X token field;
+  - Disconnect for a browser: Cancel in its confirmation;
+  - Cancel in that confirmation: that browser's Disconnect;
+  - Disconnect in that confirmation, after it succeeds: the "Connected browsers" heading;
+  - Preview on the Sources page, when the answer is that an X token is needed: the X token field;
   - "Save and preview" on the Sources page: the preview's heading when the preview is shown, otherwise the address field;
   - Confirm source, after the source is saved, and Cancel in the preview: the address field;
   - when the first digest replaces the Generate screen while Generate has focus: Generate in the run bar;
@@ -376,6 +454,14 @@ The web interface SHALL keep keyboard focus and screen-reader announcements when
 #### Scenario: Generate finds no model set up
 - **WHEN** a keyboard user presses Generate digest, and the server answers that no model is set up
 - **THEN** the page shows the first-run actions, and focus is on "Set up your model"
+
+#### Scenario: Disconnect with the keyboard
+- **WHEN** a keyboard user chooses Disconnect for a browser, then Cancel, then Disconnect again and confirms
+- **THEN** focus moves to Cancel, then back to that browser's Disconnect, then to Cancel again, and after the browser is disconnected to the "Connected browsers" heading
+
+#### Scenario: Remove the X token with the keyboard
+- **WHEN** a keyboard user chooses "Remove X token" and confirms
+- **THEN** focus moves to Cancel in the confirmation, and after the token is removed to the X token field, and "X token removed." is announced
 
 ### Requirement: Show preview progress, and only the current address's preview
 On the Sources page, while a preview loads, Preview SHALL stay focusable and be announced as unavailable, and activating it, including pressing Enter in the address field, MUST do nothing. The page MUST announce "Loading the preview…" through its status region. "Save and preview" in the X token form MUST behave the same way while it works.
@@ -419,9 +505,9 @@ The choice MUST be saved by Save, together with the other Digest settings, and i
 - **THEN** Deep is saved with the other Digest settings, "Settings saved." is announced, and Settings shows Deep when it is opened again
 
 ### Requirement: Bookmark, like, and give feedback on digest items
-The main screen, a saved digest opened from History, and the Bookmarks screen SHALL show these controls for each item in a topic. In reading order they follow the item's summary or "Summary unavailable", and "Also read" when it has one; "Digest reading layout" says where they sit on screen.
+The main screen, a saved digest opened from History, and the Bookmarks screen SHALL show these controls for each item in a topic. In reading order they follow the item's summary or "Summary unavailable", and "Also read" when it has one; "Digest reading layout" says where they sit on screen. Each control MUST show a border at rest, so that it reads as a button.
 - **Bookmark** and **Like**: toggle buttons that show whether the item is bookmarked or liked. A pressed toggle MUST show a check mark and a stronger border, not only another color;
-- **Feedback**, for an item with a summary: it shows and hides the item's feedback panel. When the summary has feedback, "Rated good" or "Rated poor" follows it.
+- **Feedback**, for an item with a summary: it shows and hides the item's feedback panel, and MUST look pressed while the panel is open. When the summary has feedback, "Rated: Good" or "Rated: Poor" follows it.
 
 Items in Creator updates have no controls. Each control's accessible name MUST include the item's title: "Bookmark <title>", "Like <title>", and "Feedback on <title>".
 
@@ -449,7 +535,7 @@ When a run's saved digest replaces the digest on the main screen while one of th
 
 #### Scenario: Feedback with the keyboard
 - **WHEN** a keyboard user opens Feedback, chooses Poor, types a note, and activates Save feedback
-- **THEN** the rating and note are saved together, the panel closes, focus is on Feedback, "Rated poor" follows it, and "Feedback saved." is announced
+- **THEN** the rating and note are saved together, the panel closes, focus is on Feedback, "Rated: Poor" follows it, and "Feedback saved." is announced
 
 #### Scenario: No rating chosen
 - **WHEN** the user opens Feedback on an unrated item and activates Save feedback without choosing Good or Poor
@@ -472,7 +558,7 @@ When a run's saved digest replaces the digest on the main screen while one of th
 - **THEN** the controls and the panel fit, and the screen does not scroll horizontally
 
 ### Requirement: Bookmarks screen
-The system SHALL offer a Bookmarks screen, reached from a "Bookmarks" link on the History screen. It SHALL show the bookmarked items as "List bookmarked items" in `digest-history` returns them, newest bookmark first. Each entry MUST show:
+The system SHALL offer a Bookmarks screen, reached from a "Bookmarks" link on the History screen and from History's side information. It SHALL show the bookmarked items as "List bookmarked items" in `digest-history` returns them, newest bookmark first, and say that they are listed most recently bookmarked first. Each entry MUST show:
 - its source kind, source name, and publish time;
 - its title linked to the original;
 - its summary, marked with the language of its digest, or "Summary unavailable";
@@ -481,7 +567,7 @@ The system SHALL offer a Bookmarks screen, reached from a "Bookmarks" link on th
 - a link "From No. <edition> · <date>" to its digest;
 - its controls.
 
-Removing a bookmark on this screen MUST keep the entry listed, with Bookmark not pressed, until the screen is opened again; focus stays on Bookmark. When nothing is bookmarked, the screen MUST say "No bookmarks yet" and link to the main screen. The screen's document title MUST name it "Bookmarks". The navigation keeps its four items, and MUST mark History as the current item on this screen.
+Removing a bookmark on this screen MUST keep the entry listed, with Bookmark not pressed, until the screen is opened again; focus stays on Bookmark. When nothing is bookmarked, the screen MUST say "No bookmarks yet" and link to the main screen. The screen's document title MUST name it "Bookmarks", and its link back MUST read "← History". The navigation keeps its four items, and MUST mark History as the current item on this screen.
 
 #### Scenario: Open Bookmarks from History
 - **WHEN** the user bookmarked an item of digest No. 3 and opens Bookmarks from History
@@ -498,6 +584,10 @@ Removing a bookmark on this screen MUST keep the entry listed, with Bookmark not
 #### Scenario: Chinese digest entry
 - **WHEN** a bookmarked item comes from a digest written in Simplified Chinese
 - **THEN** its summary is marked as Simplified Chinese
+
+#### Scenario: Back to History
+- **WHEN** the user opens Bookmarks
+- **THEN** the screen links back with "← History" to the History screen
 
 ### Requirement: Choose how many items a digest shows
 Settings SHALL offer "Items to show" in the Digest group, after "Linked pages", with these options: "All items", the default, "The 5 most important", "The 10 most important", "The 20 most important", and "The 30 most important". It MUST show the saved choice, and All items when none was saved. A note MUST say that each summary also rates how important its item is, from 1 to 5; that a digest with more items in its topics than the choice shows only the most important ones, with a button that shows the rest; that Creator updates are always shown; and that digests saved before ratings show every item. The note MUST be associated with the choice for assistive technology.
@@ -521,7 +611,7 @@ When "Items to show" is a number, the main screen and a saved digest opened from
 - rated items rank by their rating, highest first; an unrated item with a summary ranks as 3, and an item whose summary is unavailable ranks below 1;
 - items of equal rank keep the digest's reading order.
 
-The shown items MUST stay in their topics, in the digest's order. A topic with no shown item MUST be left out, and so MUST its index entry; each index entry MUST count the topic's shown items. Creator updates MUST always be shown in full, and MUST NOT count toward the number. The headline's item count MUST stay the digest's full count.
+The shown items MUST stay in their topics, in the digest's order. A topic with no shown item MUST be left out, and so MUST its index entry. Each index entry MUST show, as visible text, how many of the topic's items are shown: the number alone when every item is shown, and "N of M" when the topic shows N of its M items. A topic that shows fewer than all its items MUST end with a line saying how many are hidden: "1 more item in this topic is hidden." or "N more items in this topic are hidden.". Creator updates MUST always be shown in full, and MUST NOT count toward the number. The headline's item count MUST stay the digest's full count.
 
 Under the headline, a line MUST say "Showing the N most important of the M items in topics.", where N is the choice and M counts the items in the digest's topics, followed by a button "Show all M". Activating the button MUST show every item, change the line to "Showing all M items in topics.", and change the button to "Show the N most important", which limits the digest again. Focus MUST stay on the button, and the digest's status region MUST announce the new line. Each opening of a digest, and each new digest on the main screen, MUST start limited. When a run's saved digest replaces the digest on the main screen while this button has focus, focus MUST move to Generate in the run bar.
 
@@ -529,11 +619,11 @@ A digest with no more topic items than the choice, or with no rated topic item, 
 
 #### Scenario: Limited digest
 - **WHEN** "Items to show" is 5, and a digest has the topics Alpha (items rated 2 and 5), Beta (items rated 1 and 1), and Gamma (an item rated 4, an unrated item with a summary, an item whose summary is unavailable, and an item rated 3), and two Creator updates
-- **THEN** the digest shows Alpha with both items, and Gamma with its items rated 4, unrated, and 3, in that order; Beta and the unavailable item are not shown; the index lists Alpha with 2, Gamma with 3, and Creator updates with 2; both Creator updates are shown; the headline still says 10 items; and the line says "Showing the 5 most important of the 8 items in topics." with a button "Show all 8"
+- **THEN** the digest shows Alpha with both items, and Gamma with its items rated 4, unrated, and 3, in that order, followed by "1 more item in this topic is hidden."; Beta and the unavailable item are not shown; the index lists Alpha with 2, Gamma with "3 of 4", and Creator updates with 2; both Creator updates are shown; the headline still says 10 items; and the line says "Showing the 5 most important of the 8 items in topics." with a button "Show all 8"
 
 #### Scenario: Show all
 - **WHEN** the user activates "Show all 8" in that digest
-- **THEN** all 8 topic items and Beta are shown, the line says "Showing all 8 items in topics.", focus is on the button, which reads "Show the 5 most important", and the status region announces "Showing all 8 items in topics."
+- **THEN** all 8 topic items and Beta are shown, no topic says that items are hidden, the index lists Alpha with 2, Beta with 2, and Gamma with 4, the line says "Showing all 8 items in topics.", focus is on the button, which reads "Show the 5 most important", and the status region announces "Showing all 8 items in topics."
 
 #### Scenario: Short digest
 - **WHEN** "Items to show" is 5, and a digest has 5 rated topic items

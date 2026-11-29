@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom'
 import { request } from '../api/client'
 import { longDate, plural, shortDateTime, shortTime, tokenTotals } from './format'
 import { Icon } from './Icon'
-import { digestLang } from './lang'
+import { digestLang, textLang } from './lang'
 import { Button, PageHead, SectionRow, SummaryText, KindIcon, ReasonLabel,
   reasons, type Reason, type SourceKind } from './ui'
 import { useJump } from './useJump'
 import { shownItemIds } from './topItems'
+import { useNarrowWindow } from './useNarrowWindow'
 
 export type DigestItem = {
   id: number; bookmarked: boolean; liked: boolean; rating: 'good' | 'poor' | null; note: string | null
@@ -122,7 +123,7 @@ export function ItemActions({ item, title, announce, onChange }: {
     {!!item.summary && !item.summary_unavailable && <>
       <Button ref={feedbackButton} variant="ghost" size="sm" aria-expanded={open}
         aria-controls={panelId} onClick={togglePanel}>Feedback<span className="sr-only"> on {title}</span></Button>
-      {marks.rating && <span className="feedback-state">Rated {marks.rating}</span>}
+      {marks.rating && <span className="feedback-state">Rated: {marks.rating === 'good' ? 'Good' : 'Poor'}</span>}
     </>}
     {error && <p role="alert" className="item-error">{error}</p>}
     {open && <div id={panelId} className="feedback-panel" role="group" aria-label={`Feedback on ${title}`}>
@@ -180,10 +181,10 @@ export function ItemContent({ item, lang, showImages, imageKey, headingLevel = 3
 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3'
   return <>
-    <p className="item-meta"><KindIcon kind={item.source_kind}/><span>{item.source_name}</span>
+    <p className="item-meta"><KindIcon kind={item.source_kind}/><span lang={textLang(item.source_name)}>{item.source_name}</span>
       <SourceTime value={item.published_at}/></p>
     <Heading className="item-title"><a href={item.link} target="_blank" rel="noopener noreferrer">
-      {item.title}<Icon name="external" className="icon icon-xs"/>
+      <span lang={textLang(item.title)}>{item.title}</span><Icon name="external" className="icon icon-xs"/>
       <span className="sr-only"> (opens the original)</span>
     </a></Heading>
     {item.summary_unavailable
@@ -206,6 +207,7 @@ export function DigestArticle({ digest, className = '', before, headEnd, showIma
 }) {
   const [message, announce] = useState('')
   const [allShownFor, setAllShownFor] = useState<number | null>(null)
+  const narrow = useNarrowWindow()
   const limited = shownItemIds(digest.topics, topItems)
   const showAll = allShownFor === digest.id
   const shown = limited && !showAll ? limited : null
@@ -220,16 +222,22 @@ export function DigestArticle({ digest, className = '', before, headEnd, showIma
   const lang = digestLang(digest.language)
   const groups = digest.creator_updates ?? []
   const sectionCount = topics.length + (groups.length ? 1 : 0)
+  const index = <ol>
+    {topics.map(({ topic, index, items }) =>
+      <li key={index}><IndexLink id={`t${index}`} title={topic.title} lang={lang}/>
+        {' '}<span className="toc-count">{items.length < topic.items.length
+          ? `${items.length} of ${topic.items.length}` : items.length}</span></li>)}
+    {groups.length > 0 && <li className="toc-creator"><IndexLink id="creator" title="Creator updates"/>
+      {' '}<span className="toc-count">{groups.reduce((count, group) => count + group.items.length, 0)}</span></li>}
+  </ol>
   return <section className={`page page-digest${className ? ` ${className}` : ''}`}>
     {before}
     <p className="sr-only" role="status">{message}</p>
     <PageHead className="digest-head" eyebrow={`Digest · No. ${digest.id}`} title={<>{longDate(digest.created_at)}
       <span className="title-time"> · {shortTime(digest.created_at)}</span></>}>
+      <div className="digest-meta-row">
       <p className="digest-meta">{plural(digest.item_count, 'item')} · {plural(digest.source_count, 'source')}
         {' · '}{digest.model_id} · <span className="tokens">{tokenTotals(digest.prompt_tokens, digest.completion_tokens)}</span></p>
-      {!digest.topics.length && groups.length > 0 && <p className="digest-note">
-        Nothing could be summarized this time. Here is what your sources published.
-      </p>}
       {limited && <div className="digest-limit">
         <p id="digest-limit-note">{showAll ? allNote : limitedNote}</p>
         <Button variant="ghost" size="sm" type="button" aria-describedby="digest-limit-note" onClick={() => {
@@ -237,17 +245,18 @@ export function DigestArticle({ digest, className = '', before, headEnd, showIma
           announce(showAll ? limitedNote : allNote)
         }}>{showAll ? `Show the ${topItems} most important` : `Show all ${total}`}</Button>
       </div>}
+      </div>
+      {!digest.topics.length && groups.length > 0 && <p className="digest-note">
+        Nothing could be summarized this time. Here is what your sources published.
+      </p>}
       {headEnd}
     </PageHead>
     <div className="digest-layout">
       {sectionCount > 1 && <nav className="toc" aria-label="In this digest">
-        <p className="toc-title">In this digest</p><ol>
-          {topics.map(({ topic, index, items }) =>
-            <li key={index}><IndexLink id={`t${index}`} title={topic.title} lang={lang}/>
-              {' '}<span className="toc-count">{items.length}</span></li>)}
-          {groups.length > 0 && <li className="toc-creator"><IndexLink id="creator" title="Creator updates"/>
-            {' '}<span className="toc-count">{groups.reduce((count, group) => count + group.items.length, 0)}</span></li>}
-        </ol>
+        {narrow ? <details className="toc-fold">
+          <summary className="toc-title">In this digest · {sectionCount} sections</summary>
+          {index}
+        </details> : <><p className="toc-title">In this digest</p>{index}</>}
       </nav>}
       <div className="digest-body">
         {topics.map(({ topic, index, items }) =>
@@ -258,16 +267,19 @@ export function DigestArticle({ digest, className = '', before, headEnd, showIma
                 <ItemActions key={`${digest.id}-${item.id}`} item={item} title={item.title} announce={announce}/>
               </article>
             )}</div>
+            {items.length < topic.items.length && <p className="topic-more">
+              {plural(topic.items.length - items.length, 'more item')} in this topic {topic.items.length - items.length === 1 ? 'is' : 'are'} hidden.
+            </p>}
           </SectionRow>)}
         {groups.length > 0 && <section className={`creator ${!digest.topics.length ? 'creator-only' : ''}`}
           id="creator" tabIndex={-1} aria-labelledby="creator-heading">
           <h2 className="creator-title" id="creator-heading">Creator updates</h2>
           <p className="creator-lede">New from sources you follow, listed without a summary because no transcript or captions were available.</p>
           {groups.map((group, index) => <section className="creator-group" key={index} aria-label={group.source_name}>
-            <h3 className="creator-source"><KindIcon kind={group.source_kind}/>{group.source_name}</h3>
+            <h3 className="creator-source"><KindIcon kind={group.source_kind}/><span lang={textLang(group.source_name)}>{group.source_name}</span></h3>
             <ul className="creator-list">{group.items.map((item, position) =>
               <li className="creator-item" key={position}>
-                <a href={item.link} target="_blank" rel="noopener noreferrer">{item.title}
+                <a href={item.link} target="_blank" rel="noopener noreferrer"><span lang={textLang(item.title)}>{item.title}</span>
                   <Icon name="external" className="icon icon-xs"/>
                   <span className="sr-only"> (opens the original)</span></a>
                 <span className="creator-meta">

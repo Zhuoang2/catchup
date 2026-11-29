@@ -60,7 +60,7 @@ describe('navigation', () => {
     expect(document.querySelector('.app')).toHaveAttribute('data-screen', 'digest')
   })
 
-  it('keeps the full masthead and current Latest navigation on the main screen', async () => {
+  it('keeps the masthead date in the markup and current Latest navigation on the main screen', async () => {
     const { container } = shell('/')
     expect(screen.getByRole('link', { name: 'Latest' })).toHaveAttribute('aria-current', 'page')
     expect(container.querySelector('.app')).toHaveAttribute('data-screen', 'latest')

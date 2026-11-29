@@ -164,6 +164,17 @@ it('reports an unavailable digest', async () => {
   expect(screen.getByRole('heading', { name: 'Could not load digest', level: 1 })).toBeInTheDocument()
 })
 
+it.each([false, true])('links back to History (load error: %s)', async error => {
+  fetchMock.mockResolvedValue(error
+    ? respond({ error: { code: 'not_found', message: 'Digest not found.' } }, 404)
+    : respond(limitedDigest))
+  const { container } = page()
+  if (error) await screen.findByRole('alert')
+  else await screen.findByRole('heading', { name: 'Alpha' })
+  expect(screen.getByRole('link', { name: '← History' })).toHaveAttribute('href', '/digests')
+  await expectAccessible(container)
+})
+
 it('clears a prior error when navigating to a different digest id', async () => {
   fetchMock.mockImplementation(async (url: string) => url.endsWith('/7')
     ? respond({ error: { code: 'not_found', message: 'Digest not found.' } }, 404)

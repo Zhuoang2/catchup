@@ -1,0 +1,99 @@
+{
+  "sources": [
+    {"key": "S1", "title": "Field Notes", "kind": "feed", "site_url": "https://fieldnotes.example/", "feed_url": "https://fieldnotes.example/feed.xml"},
+    {"key": "S2", "title": "The Long Context", "kind": "feed", "site_url": "https://longcontext.example/", "feed_url": "https://longcontext.example/rss"},
+    {"key": "S3", "title": "Open Source Weekly", "kind": "feed", "site_url": "https://osweekly.example/", "feed_url": "https://osweekly.example/atom.xml"},
+    {"key": "S4", "title": "城市与设计", "kind": "feed", "site_url": "https://chengshi.example/", "feed_url": "https://chengshi.example/feed"},
+    {"key": "S5", "title": "Build Small", "kind": "podcast", "site_url": "https://buildsmall.example/", "feed_url": "https://buildsmall.example/podcast.xml"},
+    {"key": "S6", "title": "Compiler Hour", "kind": "youtube", "site_url": "https://video.example/@compilerhour", "feed_url": "https://video.example/feeds/videos.xml?channel_id=UC0000000000000000000001"},
+    {"key": "S7", "title": "Ada Byte", "kind": "feed", "site_url": "https://social.example/@ada", "feed_url": "https://social.example/@ada.rss"},
+    {"key": "S8", "title": "@devrel_daily", "kind": "x", "site_url": "https://x.com/devrel_daily", "feed_url": "x:1000000001", "x_username": "devrel_daily", "x_user_id": "1000000001"}
+  ],
+  "overviews": {
+    "Local-first AI tools": "Running models and speech tools on your own machine, and testing prompts the way you test code.",
+    "Web platform": "New browser features that replace scripts with plain HTML and CSS, and what they cost to adopt.",
+    "Open source maintenance": "How maintainers fund, triage, and release long-lived projects.",
+    "Cities and design": "Street trials, transit, and small public spaces.",
+    "Programming languages": "Type systems and compilers, and how their error messages shape the work.",
+    "Security": "A supply-chain attack through a package name that differs by one letter."
+  },
+  "batches": [
+    {
+      "days_ago": 3,
+      "items": [
+        {"source": "S1", "title": "Small models are good enough for tagging", "topic": "Local-first AI tools", "importance": 3, "hours_ago": 80,
+         "summary": "The author replaced a cloud model with a 1-billion-parameter local model for tagging 3,000 notes. Tags agreed with the old ones 91% of the time, and the run took 11 minutes on a laptop."},
+        {"source": "S2", "title": "What we learned from a week without the cloud", "topic": "Local-first AI tools", "importance": 4, "hours_ago": 84,
+         "summary": "A team turned off every hosted AI service for a week. Code review and search barely changed, but meeting notes got worse, so they brought back one transcription service and kept the rest local."},
+        {"source": "S3", "title": "A new maintainer handbook", "topic": "Open source maintenance", "importance": 3, "hours_ago": 90,
+         "summary": "A foundation published a 30-page handbook for new maintainers, covering release checklists, security reports, and how to step down. It recommends naming a backup maintainer before a project's first major release."},
+        {"source": "S4", "title": "地铁站口的十分钟", "topic": "Cities and design", "importance": 2, "hours_ago": 76,
+         "summary": "An observer counted what people do in the ten minutes around a busy metro exit: most stop to check their phone or wait for someone. The author suggests benches and shade within ten metres of exits, not further away."},
+        {"source": "S3", "title": "The state of WebGPU", "topic": "Web platform", "importance": 3, "hours_ago": 86,
+         "summary": "WebGPU now runs in all major desktop browsers and in Safari on iOS. The survey finds that most production uses are image processing and small machine-learning models, not games."},
+        {"source": "S5", "title": "Episode 40: Running a newsletter on autopilot", "topic": "Local-first AI tools", "importance": 2, "hours_ago": 94, "transcript_status": "found",
+         "summary": "The hosts describe how one writer drafts a weekly newsletter with scripts and a local model, then edits every issue by hand. Editing still takes two hours a week, down from six."}
+      ]
+    },
+    {
+      "days_ago": 2,
+      "items": [
+        {"source": "S2", "title": "Evaluating summaries without a judge model", "topic": "Local-first AI tools", "importance": 4, "hours_ago": 50,
+         "summary": "Instead of asking a second model to grade summaries, the author checks each summary sentence against the source with simple string and number matching. The method caught 80% of the errors a human found, at no extra API cost."},
+        {"source": "S1", "title": "Print stylesheets still matter", "topic": "Web platform", "importance": 2, "hours_ago": 54,
+         "summary": "About 2% of visits to a documentation site ended in a print or a PDF export. A 40-line print stylesheet removed navigation and expanded link URLs, and support questions about printed pages stopped."},
+        {"source": "S3", "title": "Semantic versioning for data formats", "topic": "Open source maintenance", "importance": 3, "hours_ago": 58,
+         "summary": "A proposal applies major, minor, and patch numbers to file formats, not only to code. A reader that sees a newer minor version must still open the file; a newer major version must refuse it with a clear message."},
+        {"source": "S7", "title": "Reading list: accessibility audits", "topic": "Web platform", "importance": 3, "hours_ago": 52,
+         "summary": "A short list of five audit guides, from a 20-minute keyboard check to a full WCAG 2.1 AA review. The author recommends starting with keyboard-only use and a screen reader on the three most used screens."},
+        {"source": "S4", "title": "社区花园的预算表", "topic": "Cities and design", "importance": 2, "hours_ago": 60,
+         "summary": "A neighbourhood garden published its full yearly budget: water and tools cost more than the land. Volunteers cover most of the work, and the garden asks the district for a fixed grant instead of yearly applications."}
+      ]
+    },
+    {
+      "days_ago": 0,
+      "items": [
+        {"source": "S1", "title": "Running a 7B model on a laptop without a GPU", "topic": "Local-first AI tools", "importance": 4, "hours_ago": 6,
+         "summary": "The author ran a 7-billion-parameter model on a three-year-old laptop with 4-bit quantization and measured about 9 tokens per second on the CPU alone. Memory, not compute, was the limit: the model needed 5.1 GB, so other apps had to close. The post ends with a table comparing three quantization formats by speed and answer quality on 50 test prompts."},
+        {"source": "S2", "title": "Why our team moved prompt tests into CI", "topic": "Local-first AI tools", "importance": 5, "hours_ago": 9,
+         "summary": "A five-person team now runs its 120 prompt regression tests on every pull request, against a pinned model version. Bad releases dropped from about one a month to none in a quarter, for roughly $14 a month in API calls. The tests compare structure, such as fields, lengths, and refusals, rather than exact wording, so harmless changes rarely break them."},
+        {"source": "S5", "title": "Episode 42: On-device transcription, measured", "topic": "Local-first AI tools", "importance": 3, "hours_ago": 20, "transcript_status": "found",
+         "summary": "The hosts compare three on-device speech-to-text models on an hour of noisy meeting audio. The smallest was fast enough for live captions but missed names and numbers; the largest matched a cloud service on accuracy at four times real time. They suggest transcribing after the meeting unless captions are needed live."},
+        {"source": "S3", "title": "CSS anchor positioning now works in every major browser", "topic": "Web platform", "importance": 4, "hours_ago": 4,
+         "summary": "With the latest Safari release, anchor positioning works in all three browser engines, so tooltips and menus can sit next to their trigger without JavaScript. The article builds a dropdown that flips above its button when there is no room below, in 12 lines of CSS. Older browsers get a fixed position as the fallback."},
+        {"source": "S1", "title": "Container queries, two years later", "topic": "Web platform", "importance": 3, "hours_ago": 30,
+         "summary": "Two years after adopting container queries, the author's design system has 40% fewer breakpoint overrides, because components respond to their own width rather than the window's. The cost is harder debugging: one component can look different in two places on the same page. The post suggests naming every container so developer tools show which one applies."},
+        {"source": "S3", "title": "Funding a parser library for ten years", "topic": "Open source maintenance", "importance": 3, "hours_ago": 12,
+         "summary": "The maintainer of a widely used parser explains how ten years of work were paid for: two company sponsors, a support contract, and one grant. Sponsorship covered about half of the time spent; the rest was unpaid. The post lists the three tasks that sponsors were willing to fund and the two they never were."},
+        {"source": "S2", "title": "How we triage 400 issues a week", "topic": "Open source maintenance", "importance": 4, "hours_ago": 15,
+         "summary": "A large project triages about 400 new issues a week with a rota of six people, each taking one day. Labels are added within 24 hours, and anything without a reproduction is closed after 14 days with a template message. The team says the closing rule caused fewer complaints than they expected."},
+        {"source": "S7", "title": "Notes from a release-engineering meetup", "topic": "Open source maintenance", "importance": 2, "hours_ago": 18,
+         "summary": "Short notes from a meetup on release engineering: most teams still release by hand once a month, and signed builds are the change people most want to make next. Two speakers showed release checklists kept in the repository."},
+        {"source": "S4", "title": "旧城更新里的步行街实验", "topic": "Cities and design", "importance": 3, "hours_ago": 22,
+         "summary": "A city closed four blocks of an old shopping street to cars for six months as a trial. Foot traffic rose by a third and most shops reported higher sales, but delivery vans and residents' parking became the main complaints. The author argues the trial worked because loading hours were set early, not because of the new paving."},
+        {"source": "S1", "title": "Night buses and the shape of a city", "topic": "Cities and design", "importance": 2, "hours_ago": 26,
+         "summary": "A map of night bus routes shows which parts of a city stay connected after midnight. Hospitals and airports are well served, but two large residential districts have no service between 1 and 5 AM."},
+        {"source": "S3", "title": "Rust's new trait solver, explained", "topic": "Programming languages", "importance": 3, "hours_ago": 8,
+         "summary": "The Rust compiler is switching to a new trait solver that handles some long-standing edge cases and should make compile errors more consistent. Most code will not notice; a few crates that relied on old bugs will need small changes, which the team is fixing ahead of time."},
+        {"source": "S2", "title": "Gradual typing in a 20-year-old codebase", "topic": "Programming languages", "importance": 4, "hours_ago": 11,
+         "summary": "A team added type hints to a 20-year-old, 400,000-line codebase over 18 months, one module at a time. Type checks now run on every commit and caught 31 real bugs in the first quarter. The hardest part was not the types but agreeing on which modules came first."},
+        {"source": "S7", "title": "Thread: error messages are part of the interface", "topic": "Programming languages", "importance": 2, "hours_ago": 3,
+         "summary": "A thread argues that compiler and command-line error messages deserve the same design review as screens. It gives three rules: say what happened, say where, and suggest one next step."},
+        {"source": "S3", "title": "A typo-squatted package reached 8,000 installs before removal", "topic": "Security", "importance": 5, "hours_ago": 5,
+         "summary": "A package whose name differed by one letter from a popular HTTP library was installed about 8,000 times in four days before the registry removed it. It sent environment variables, including tokens, to a remote server on install. The registry now warns when a new package name is one character away from a popular one."},
+        {"source": "S6", "title": "Incremental type checking, live", "topic": "Programming languages", "importance": 3, "hours_ago": 14, "creator": true},
+        {"source": "S5", "title": "Episode 41: Shipping without a team", "topic": "Local-first AI tools", "importance": 2, "hours_ago": 196, "transcript_status": "waiting", "discovered_days_ago": 8, "creator": true},
+        {"source": "S5", "title": "Episode 43: Interfaces for agents", "topic": "Local-first AI tools", "importance": 3, "hours_ago": 10, "transcript_status": "waiting", "discovered_days_ago": 0, "waiting": true}
+      ]
+    }
+  ],
+  "capture": {
+    "url": "https://platformdocs.example/popover-menus",
+    "title": "The Popover API, explained with menus",
+    "site_name": "Platform Docs",
+    "text": "The Popover API lets a page declare a menu, a disclosure panel, or a hint with the popover attribute. The browser then moves focus, closes the popover on Escape or a click outside, and puts it in the top layer above other content. These behaviours used to need a script and careful testing. ARIA roles such as menu and menuitem are still the author's job, because the browser cannot know what the content means. The article walks through a three-item menu, a disclosure panel with a heading, and a hint that opens on hover and on keyboard focus. Each example shows the HTML, the CSS for the open state, and the keyboard behaviour to test by hand.",
+    "topic": "Web platform",
+    "importance": 2,
+    "summary": "A walkthrough of the Popover API for menus and disclosure panels: the browser now moves focus, closes popovers on Escape or an outside click, and layers them above the page, which used to need a script. ARIA roles such as menu still have to be added by hand, and the page shows which ones."
+  }
+}

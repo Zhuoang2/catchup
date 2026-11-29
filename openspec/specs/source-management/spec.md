@@ -124,11 +124,19 @@ The system SHALL save a source only after the user confirms a preview. On saving
 - **THEN** only the 5 most recent of them are marked as new
 
 ### Requirement: List and delete sources
-The system SHALL list saved sources with their title, feed URL, and the outcome and time of their most recent check. The system SHALL let the user delete a source. Deleting a source MUST NOT delete digests that were already saved.
+The system SHALL list saved sources with their title, feed URL, and the outcome and time of their most recent check. When that check failed, and was not rate limited, the list MUST also return its error; otherwise the error MUST be empty. The system SHALL let the user delete a source. Deleting a source MUST NOT delete digests that were already saved.
 
 #### Scenario: Delete a source
 - **WHEN** the user deletes a source that appeared in earlier digests
 - **THEN** the source no longer appears in the list and earlier digests still open with their items and links
+
+#### Scenario: Last check failed
+- **WHEN** a source's most recent check failed with the error "The source could not be fetched."
+- **THEN** the list returns that source with its outcome "failed" and that error
+
+#### Scenario: Last check rate limited or fine
+- **WHEN** one source's most recent check was rate limited, and another's found new items
+- **THEN** the list returns no error for either source
 
 ### Requirement: Fetch user-supplied URLs safely
 The system MUST refuse to fetch URLs whose host resolves to private, loopback, link-local, or cloud-metadata addresses, including when such an address is reached through a redirect. The system MUST connect only to an address that passed this check, so a host whose DNS answer changes after the check (DNS rebinding) cannot reach such an address. Connecting to the checked address MUST NOT change how the request names the host: HTTPS certificates are still verified for the URL's host name, and the request still names that host. The only exception is the RSSHub origin the instance configures for Bilibili uploaders: requests for an uploader to exactly that origin are allowed to reach a private or loopback address, and nothing they redirect to is, as the `bilibili-uploaders` capability describes. Fetches MUST time out and MUST stop reading responses above a size limit. Feed documents SHALL use their own configurable limit (default 32 MB). All other responses, such as article pages and transcripts, SHALL use a 5 MB limit.

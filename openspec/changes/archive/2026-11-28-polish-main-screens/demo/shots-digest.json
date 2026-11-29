@@ -1,0 +1,153 @@
+[
+ {
+  "name": "10-latest-1440",
+  "path": "/",
+  "width": 1440
+ },
+ {
+  "name": "10-latest-1440-dark",
+  "path": "/",
+  "width": 1440,
+  "dark": true
+ },
+ {
+  "name": "10-latest-1024",
+  "path": "/",
+  "width": 1024
+ },
+ {
+  "name": "10-latest-390",
+  "path": "/",
+  "width": 390,
+  "mobile": true
+ },
+ {
+  "name": "10-latest-390-dark",
+  "path": "/",
+  "width": 390,
+  "mobile": true,
+  "dark": true
+ },
+ {
+  "name": "11-sources-1440",
+  "path": "/sources",
+  "width": 1440
+ },
+ {
+  "name": "11-sources-390",
+  "path": "/sources",
+  "width": 390,
+  "mobile": true
+ },
+ {
+  "name": "12-history-1440",
+  "path": "/digests",
+  "width": 1440
+ },
+ {
+  "name": "12-history-390",
+  "path": "/digests",
+  "width": 390,
+  "mobile": true
+ },
+ {
+  "name": "13-bookmarks-1440",
+  "path": "/bookmarks",
+  "width": 1440
+ },
+ {
+  "name": "13-bookmarks-390",
+  "path": "/bookmarks",
+  "width": 390,
+  "mobile": true
+ },
+ {
+  "name": "14-digest-no1-1440",
+  "path": "/digests/1",
+  "width": 1440
+ },
+ {
+  "name": "14-digest-no1-390",
+  "path": "/digests/1",
+  "width": 390,
+  "mobile": true
+ },
+ {
+  "name": "15-settings-1440",
+  "path": "/settings",
+  "width": 1440
+ },
+ {
+  "name": "15-settings-1440-dark",
+  "path": "/settings",
+  "width": 1440,
+  "dark": true
+ },
+ {
+  "name": "15-settings-390",
+  "path": "/settings",
+  "width": 390,
+  "mobile": true
+ },
+ {
+  "name": "20-feedback-open-1440",
+  "path": "/",
+  "width": 1440,
+  "full": false,
+  "script": "(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(\"Feedback\")); b.click(); setTimeout(() => b.scrollIntoView({block: 'start'}), 300); })()"
+ },
+ {
+  "name": "20-feedback-open-390",
+  "path": "/",
+  "width": 390,
+  "mobile": true,
+  "full": false,
+  "script": "(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(\"Feedback\")); b.click(); setTimeout(() => b.scrollIntoView({block: 'start'}), 300); })()"
+ },
+ {
+  "name": "21-show-all-1440",
+  "path": "/",
+  "width": 1440,
+  "script": "[...document.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(\"Show all\")).click()"
+ },
+ {
+  "name": "22-sources-delete-confirm-1440",
+  "path": "/sources",
+  "width": 1440,
+  "full": false,
+  "script": "(() => { [...document.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(\"Delete\")).click(); })()"
+ },
+ {
+  "name": "22-sources-delete-confirm-390",
+  "path": "/sources",
+  "width": 390,
+  "mobile": true,
+  "full": false,
+  "script": "(() => { [...document.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(\"Delete\")).click(); })()"
+ },
+ {
+  "name": "23-sources-preview-error-1440",
+  "path": "/sources",
+  "width": 1440,
+  "full": false,
+  "afterScript": 4000,
+  "script": "(() => { const i = document.querySelector('main input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, \"https://news.example/\"); i.dispatchEvent(new Event('input', {bubbles: true})); })(); setTimeout(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === \"Preview\").click(), 200);"
+ },
+ {
+  "name": "24-sources-x-needs-token-1440",
+  "path": "/sources",
+  "width": 1440,
+  "full": false,
+  "afterScript": 3000,
+  "script": "(() => { const i = document.querySelector('main input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, \"https://x.com/some_account\"); i.dispatchEvent(new Event('input', {bubbles: true})); })(); setTimeout(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === \"Preview\").click(), 200);"
+ },
+ {
+  "name": "24-sources-x-needs-token-390",
+  "path": "/sources",
+  "width": 390,
+  "mobile": true,
+  "full": false,
+  "afterScript": 3000,
+  "script": "(() => { const i = document.querySelector('main input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, \"https://x.com/some_account\"); i.dispatchEvent(new Event('input', {bubbles: true})); })(); setTimeout(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === \"Preview\").click(), 200);"
+ }
+]

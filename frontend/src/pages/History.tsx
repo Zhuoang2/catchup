@@ -17,6 +17,7 @@ export default function History() {
   const [digests, setDigests] = useState<DigestEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [bookmarkCount, setBookmarkCount] = useState<number | null>(null)
 
   useEffect(() => {
     let mounted = true
@@ -31,6 +32,9 @@ export default function History() {
       }
     }
     void load()
+    void request<unknown[]>('/bookmarks')
+      .then(entries => { if (mounted) setBookmarkCount(entries.length) })
+      .catch(() => { if (mounted) setBookmarkCount(null) })
     return () => { mounted = false }
   }, [])
 
@@ -69,6 +73,12 @@ export default function History() {
       {!!digests.length && <section className="rail-box"><h2 className="rail-title">Archive</h2>
         <p className="rail-big">{digests.length}</p>
         <p className="rail-meta">digests · {digests.reduce((n, digest) => n + digest.item_count, 0)} items in total</p>
+      </section>}
+      {bookmarkCount !== null && <section className="rail-box"><h2 className="rail-title">Bookmarks</h2>
+        {bookmarkCount ? <><p className="rail-big">{bookmarkCount}</p>
+          <p className="rail-meta">{bookmarkCount === 1 ? 'bookmarked item' : 'bookmarked items'}</p></>
+          : <p className="rail-meta">Bookmark an item in a digest to keep it here.</p>}
+        <Link to="/bookmarks">Open Bookmarks</Link>
       </section>}
       <section className="rail-box"><h2 className="rail-title">Kept as saved</h2>
         <p className="rail-meta">A saved digest never changes, even if a source is deleted later.</p>

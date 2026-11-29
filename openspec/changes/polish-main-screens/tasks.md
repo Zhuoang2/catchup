@@ -270,7 +270,7 @@ Implementer notes:
 
 ## 6. History, Bookmarks, and links back (user-interface; design D8)
 
-- [ ] 6.1 Write failing tests:
+- [x] 6.1 Write failing tests:
   - in `frontend/src/pages/History.test.tsx`:
     - `counts bookmarks in the side information` (new; "Bookmarks counted on History"). With `/bookmarks` answering four entries, the rail has the box "Bookmarks" with "4", "bookmarked items", and a link "Open Bookmarks" to `/bookmarks`; with one entry, it reads "bookmarked item";
     - `invites a first bookmark` (new): with `/bookmarks` answering `[]`, the box reads "Bookmark an item in a digest to keep it here." with the same link;
@@ -284,7 +284,7 @@ Implementer notes:
   Existing tests that may change: in `History.test.tsx`, `shows saved digests with time, item and source counts and detail links`, only because History now also requests `/bookmarks`: `toHaveBeenCalledExactlyOnceWith('/api/digests', undefined)` becomes a check that `/api/digests` was requested exactly once. History requests `/digests` before `/bookmarks`, because `shows empty history and request errors` answers with `mockResolvedValueOnce`.
 
   Verify: the new tests fail.
-- [ ] 6.2 Implement design D8:
+- [x] 6.2 Implement design D8:
   - `frontend/src/pages/History.tsx`;
   - `frontend/src/pages/Bookmarks.tsx`;
   - `frontend/src/pages/DigestView.tsx`;

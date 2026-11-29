@@ -32,10 +32,47 @@ it('shows saved digests with time, item and source counts and detail links', asy
   expect(links[0].querySelector('.edition')?.textContent).toBe('No. 3 · ')
   expect(links[0].closest('li')).toHaveTextContent('8 items · 2 sources')
   expect(links[1].closest('li')).toHaveTextContent('1 item · 1 source')
-  expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/digests', undefined)
+  expect(fetchMock.mock.calls.filter(([url]) => url === '/api/digests')).toEqual([['/api/digests', undefined]])
   expect(screen.getByText('中文主题')).toHaveAttribute('lang', 'zh-Hans')
   expect(screen.getByText('Creator updates only')).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Archive' })).toBeInTheDocument()
+  await expectAccessible(container)
+})
+
+const savedDigest = { id: 3, created_at: '2026-10-03T10:00:00Z', item_count: 8, source_count: 2,
+  language: 'en', topics: ['News'], creator_updates_only: false }
+
+it.each([4, 1])('counts bookmarks in the side information (%i)', async count => {
+  fetchMock.mockImplementation(async (url: string) => respond(
+    url === '/api/digests' ? [savedDigest] : Array.from({ length: count }, (_, id) => ({ id }))))
+  const { container } = render(<MemoryRouter><History/></MemoryRouter>)
+  const box = (await screen.findByRole('heading', { name: 'Bookmarks' })).closest('section')!
+  expect(container.querySelector('.rail')).toContainElement(box)
+  expect(box.querySelector('.rail-big')).toHaveTextContent(String(count))
+  expect(box.querySelector('.rail-meta')?.textContent).toBe(count === 1 ? 'bookmarked item' : 'bookmarked items')
+  expect(within(box).getByRole('link', { name: 'Open Bookmarks' })).toHaveAttribute('href', '/bookmarks')
+  await expectAccessible(container)
+})
+
+it('invites a first bookmark', async () => {
+  fetchMock.mockImplementation(async (url: string) => respond(url === '/api/digests' ? [savedDigest] : []))
+  render(<MemoryRouter><History/></MemoryRouter>)
+  const box = (await screen.findByRole('heading', { name: 'Bookmarks' })).closest('section')!
+  expect(box).toHaveTextContent('Bookmark an item in a digest to keep it here.')
+  expect(within(box).getByRole('link', { name: 'Open Bookmarks' })).toHaveAttribute('href', '/bookmarks')
+})
+
+it('lists digests when bookmarks cannot be loaded', async () => {
+  fetchMock.mockImplementation(async (url: string) => {
+    if (url === '/api/bookmarks') throw new Error('Bookmarks offline')
+    return respond([savedDigest])
+  })
+  const { container } = render(<MemoryRouter><History/></MemoryRouter>)
+  await screen.findByRole('heading', { name: 'Archive' })
+  expect(fetchMock).toHaveBeenCalledWith('/api/bookmarks', undefined)
+  expect(container.querySelector('.history-list a')).toHaveAttribute('href', '/digests/3')
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Bookmarks' })).toBeNull()
   await expectAccessible(container)
 })
 

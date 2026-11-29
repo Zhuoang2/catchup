@@ -116,6 +116,17 @@ it('shows the empty state', async () => {
   expect(screen.getByRole('link', { name: 'Open the latest digest' })).toHaveAttribute('href', '/')
 })
 
+it('links back to History and says the order', async () => {
+  fetchMock.mockResolvedValue(respond([]))
+  const { container } = page()
+  await screen.findByRole('heading', { name: 'No bookmarks yet' })
+  expect(screen.getByRole('link', { name: '← History' })).toHaveAttribute('href', '/digests')
+  expect(container.querySelector('.lede')).toHaveTextContent(
+    'Items you bookmarked, most recently bookmarked first. They stay when their source is deleted.')
+  expect(container.querySelector('.empty-state svg.icon-empty')).toBeInTheDocument()
+  await expectAccessible(container)
+})
+
 it('hides images when they are turned off', async () => {
   fetchMock.mockImplementation(async (url: string) =>
     respond(url === '/api/bookmarks' ? entries : { show_images: false }))

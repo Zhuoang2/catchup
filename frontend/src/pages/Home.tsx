@@ -5,6 +5,7 @@ import { DigestArticle } from '../components/DigestArticle'
 import { plural, tokenTotals } from '../components/format'
 import type { Digest } from '../components/DigestArticle'
 import { Icon } from '../components/Icon'
+import { textLang } from '../components/lang'
 import { useDocumentTitle } from '../components/useDocumentTitle'
 import { Alert, Button, Chip, PageHead, Progress, Rail, StatusRegion, Stepper, buttonClass } from '../components/ui'
 
@@ -20,7 +21,7 @@ type Run = {
   waiting_count: number; deferred_count: number; prompt_tokens: number | null; completion_tokens: number | null
   x_reads?: number; x_waiting_accounts?: number
 }
-type Source = { kind: string }
+type Source = { id: number; kind: string }
 // "16 items (14 summarized, 2 in Creator updates)": the saved total, split when Creator updates are part of it.
 function savedItems(run: Run) {
   const total = run.digest_item_count ?? run.items_total
@@ -32,11 +33,45 @@ function savedItems(run: Run) {
 const active = (run: Run) => ['queued', 'collecting', 'summarizing', 'grouping'].includes(run.status)
 const configErrors = ['auth_failed', 'insufficient_balance', 'model_not_configured', 'connection_failed', 'reasoning_rejected']
 
-function SourceChecks({ checks, label, compact = false }: { checks: Check[]; label: string; compact?: boolean }) {
+const needsAttention = (check: Check) => check.status === 'failed' || check.rate_limited || check.possible_gap
+
+function uncheckedSources(run: Run): string | null {
+  const checks = run.source_checks
+  return checks.length && checks.every(check => check.status === 'failed')
+    ? checks.length === 1 ? 'Your source could not be checked' : `None of your ${checks.length} sources could be checked`
+    : null
+}
+
+function groupedChecks(checks: Check[]): Check[][] {
+  const groups: Check[][] = []
+  const errors = new Map<string, Check[]>()
+  for (const check of checks) {
+    if (check.status === 'failed' && !check.rate_limited && check.error) {
+      const group = errors.get(check.error)
+      if (group) { group.push(check); continue }
+      const entry = [check]
+      errors.set(check.error, entry)
+      groups.push(entry)
+    } else groups.push([check])
+  }
+  return groups
+}
+
+function SourceChecks({ checks, label, compact = false, sources, group = true }: {
+  checks: Check[]; label?: string; compact?: boolean; sources: Source[] | null; group?: boolean
+}) {
   if (!checks.length) return null
-  return <>{compact ? <p className="section-label">{label}</p> : <h2 className="section-label">{label}</h2>}<ul className="check-list">{checks.map(check =>
-    <li className="check-row" key={check.source_id}>
-      <span className="check-title">{check.source_title}</span><span className="check-status">
+  const entries = group ? groupedChecks(checks) : checks.map(check => [check])
+  return <>{label && (compact ? <p className="section-label">{label}</p> : <h2 className="section-label">{label}</h2>)}
+    <ul className="check-list">{entries.map(entry => {
+      const check = entry[0]
+      const gap = entry.some(check => check.possible_gap)
+      const failedX = entry.some(check => check.status === 'failed'
+        && sources?.some(source => source.id === check.source_id && source.kind === 'x'))
+      return <li className="check-row" key={check.source_id}>
+      <span className="check-title">{entry.map((check, index) => <span key={check.source_id}>
+        {index > 0 && ', '}<span lang={textLang(check.source_title)}>{check.source_title}</span>
+      </span>)}</span><span className="check-status">
         <Chip tone={check.rate_limited ? 'warn' : check.status === 'failed' ? 'error'
           : check.status === 'new_items' ? 'ok' : 'neutral'}>
           {check.rate_limited ? 'Rate limited · try later' : ({
@@ -44,11 +79,13 @@ function SourceChecks({ checks, label, compact = false }: { checks: Check[]; lab
             deferred: 'Waits for the next run',
           } as Record<string, string>)[check.status] ?? check.status}
         </Chip>
-        {check.possible_gap && <Chip tone="warn"
+        {gap && <Chip tone="warn"
           title="Older items may have dropped off the feed between checks.">Possible gap</Chip>}
       </span>
       {!check.rate_limited && check.error && <span className="check-error">{check.error}</span>}
-    </li>)}</ul></>
+      {failedX && <Link className="check-note" to="/settings">Check the X token in Settings</Link>}
+      {gap && <span className="check-note">Older items may have dropped off the feed between checks.</span>}
+    </li>})}</ul></>
 }
 
 function HeldNotes({ run }: { run: Run }) {
@@ -62,8 +99,9 @@ function HeldNotes({ run }: { run: Run }) {
   </ul> : null
 }
 
-function RunStateContent({ run, compact, firstRun, loadingNewDigest, configurationError }: {
+function RunStateContent({ run, compact, firstRun, loadingNewDigest, configurationError, sources }: {
   run: Run; compact: boolean; firstRun: boolean; loadingNewDigest?: boolean; configurationError?: boolean
+  sources: Source[] | null
 }) {
   if (active(run)) {
     const checking = run.status === 'collecting' || run.status === 'queued'
@@ -78,21 +116,25 @@ function RunStateContent({ run, compact, firstRun, loadingNewDigest, configurati
         : checking ? `Sources checked: ${progress} of ${total}`
         : `Items summarized: ${progress} of ${total}`}
         value={progress} max={total}/>
-      <SourceChecks checks={run.source_checks} label="Sources" compact={compact}/>
+      <SourceChecks checks={run.source_checks.filter(needsAttention)} label="Needs attention" compact={compact} sources={sources}/>
+      {run.source_checks.length > 0 && <details className="source-checks-all">
+        <summary>Show every source ({run.source_checks.length})</summary>
+        <SourceChecks checks={run.source_checks} sources={sources} group={false}/>
+      </details>}
     </>
     return compact ? content : <section className="card run-card" aria-label="Digest run">{content}</section>
   }
 
   if (firstRun) return null
 
-  const attentionChecks = run.source_checks.filter(check => check.status === 'failed' || check.possible_gap)
+  const attentionChecks = run.source_checks.filter(needsAttention)
   if (run.status === 'succeeded' || run.status === 'no_new_content') {
     const succeeded = run.status === 'succeeded'
-    const title = succeeded ? 'Your digest is ready' : 'No new content'
+    const title = succeeded ? run.digest_id ? `Digest No. ${run.digest_id} is ready` : 'Your digest is ready' : 'No new content'
     const details = succeeded
-      ? <>{savedItems(run)}{run.sources_total > 0 && <> · {plural(run.sources_total, 'source')}</>}
+      ? <>{savedItems(run)}
         {' · '}{tokenTotals(run.prompt_tokens, run.completion_tokens)}</>
-      : <>Nothing new since your last digest · {tokenTotals(run.prompt_tokens, run.completion_tokens)}</>
+      : <>{uncheckedSources(run) ?? 'Nothing new since your last digest'} · {tokenTotals(run.prompt_tokens, run.completion_tokens)}</>
     const content = <>
       {compact ? <p className="result-meta">{title} · {details}</p>
         : <div className="result-head">
@@ -100,7 +142,7 @@ function RunStateContent({ run, compact, firstRun, loadingNewDigest, configurati
           <div><h2 className="result-title">{title}</h2><p className="result-meta">{details}</p></div>
         </div>}
       {!compact && succeeded && loadingNewDigest && <p>Loading the new digest…</p>}
-      <HeldNotes run={run}/><SourceChecks checks={attentionChecks} label="Needs attention" compact={compact}/>
+      <HeldNotes run={run}/><SourceChecks checks={attentionChecks} label="Needs attention" compact={compact} sources={sources}/>
     </>
     return compact ? content : <section className={`card result-card ${succeeded ? 'result-ok' : 'result-none'}`}
       aria-label="Digest run">{content}</section>
@@ -114,7 +156,7 @@ function RunStateContent({ run, compact, firstRun, loadingNewDigest, configurati
     const result = <>
       <p className="result-meta">{details}{' · '}{tokenTotals(run.prompt_tokens, run.completion_tokens)}</p>
       {!!run.x_reads && <ul className="held-notes"><li>{plural(run.x_reads, 'X post')} read</li></ul>}
-      <SourceChecks checks={attentionChecks} label="Needs attention" compact={compact}/>
+      <SourceChecks checks={attentionChecks} label="Needs attention" compact={compact} sources={sources}/>
     </>
     return <>
       <Alert tone="error" announce={false} title="Digest generation failed"
@@ -243,12 +285,15 @@ export default function Home() {
   const state = firstRun ? 'first-run' : run?.status ?? 'idle'
   const configurationError = state === 'failed' && configErrors.includes(run?.error_kind ?? '')
   const visibleNewDigestError = newDigestError && (!digest || newDigestError.id > digest.id) ? newDigestError : null
+  const attentionCount = run?.source_checks.filter(needsAttention).length ?? 0
+  const attentionSuffix = attentionCount ? ` · ${plural(attentionCount, 'source')} ${attentionCount === 1 ? 'needs' : 'need'} attention` : ''
   const status = run?.status === 'collecting' || run?.status === 'queued'
     ? `Checking sources, ${run.source_checks.length} of ${run.sources_total}`
     : run?.status === 'summarizing' || run?.status === 'grouping'
       ? `Summarizing, ${run.items_done} of ${run.items_total}`
-      : run?.status === 'succeeded' ? `Digest ready: ${savedItems(run)}`
-        : run?.status === 'no_new_content' ? 'No new content'
+      : run?.status === 'succeeded' ? `Digest ready: ${savedItems(run)}${attentionSuffix}`
+        : run?.status === 'no_new_content' ? uncheckedSources(run)
+          ? `No new content. ${uncheckedSources(run)}.` : `No new content${attentionSuffix}`
           : run?.status === 'failed' ? `Digest generation failed: ${run.error_message || 'Digest generation failed. Try again.'}` : ''
 
   return <>
@@ -257,17 +302,17 @@ export default function Home() {
       <section className="run-bar" aria-label="Digest run">
         <div className="run-bar-actions">
           {firstRun ? <>
-            <Link className={buttonClass('primary', 'lg')} to="/settings" ref={setupRef}>Set up your model</Link>
+            <Link className={buttonClass('primary')} to="/settings" ref={setupRef}>Set up your model</Link>
             <Button disabled aria-describedby="home-model-why">Generate digest</Button>
             <p className="hero-meta" id="home-model-why">Available once a model is set up and a source is added.</p>
           </> : noSources ? <>
-            <Link className={buttonClass('primary', 'lg')} to="/sources">Add sources</Link>
+            <Link className={buttonClass('primary')} to="/sources">Add sources</Link>
             <Button disabled aria-describedby="home-sources-why">Generate digest</Button>
             <p className="hero-meta" id="home-sources-why">Available once a source is added.</p>
           </> : <>
             {configurationError && <Link className={buttonClass('primary')} to="/settings">Check settings</Link>}
             <Button variant={running || state === 'idle' || state === 'failed' && !configurationError ? 'primary' : 'secondary'}
-              size="lg" type="button" ref={runBarRef} onClick={() => void generate()} aria-disabled={running || modelReady === null}>
+              type="button" ref={runBarRef} onClick={() => void generate()} aria-disabled={running || modelReady === null}>
               {running ? 'Generating…' : state === 'failed' ? 'Try again' : 'Generate digest'}
             </Button>
           </>}
@@ -281,7 +326,7 @@ export default function Home() {
           actions={<Link to={`/digests/${visibleNewDigestError.id}`}>View digest</Link>}>
           {visibleNewDigestError.message}
         </Alert>}
-        {run && <RunStateContent run={run} compact firstRun={firstRun}/>}
+        {run && <RunStateContent run={run} compact firstRun={firstRun} sources={sources}/>}
       </section>
     }/>
     : <section className="page page-generate">
@@ -319,7 +364,7 @@ export default function Home() {
       CatchUp summarizes with your own AI model. Add a provider and key in Settings, then add a few sources.
     </Alert>}
     {run && <RunStateContent run={run} compact={false} firstRun={firstRun}
-      loadingNewDigest={!!run.digest_id && !visibleNewDigestError} configurationError={configurationError}/>}
+      loadingNewDigest={!!run.digest_id && !visibleNewDigestError} configurationError={configurationError} sources={sources}/>}
     <Rail>{firstRun ? <>
       <section className="rail-box"><h2 className="rail-title">Getting started</h2>
         <ol className="rail-steps"><li><Link to="/settings">Set up your model</Link></li>

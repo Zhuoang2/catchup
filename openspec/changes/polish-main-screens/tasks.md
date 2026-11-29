@@ -78,7 +78,7 @@ Implementer notes:
 
 ## 2. Latest: the masthead, the run bar, and run results (user-interface; design D1, D2)
 
-- [ ] 2.1 Write failing tests in `frontend/src/pages/Home.test.tsx`, with its mocked `request` and runs:
+- [x] 2.1 Write failing tests in `frontend/src/pages/Home.test.tsx`, with its mocked `request` and runs:
   - `names the new digest in the run result without a source count` (new; "Every source fine after a run"). A run that succeeded with `digest_id` 13, `digest_item_count` 16, `digest_update_count` 2, `sources_total` 3, `prompt_tokens` 1200, `completion_tokens` 300, and three checks with new items or no new items. Expect:
     - the run bar's `.result-meta` reads exactly "Digest No. 13 is ready · 16 items (14 summarized, 2 in Creator updates) · Tokens: 1,200 in / 300 out";
     - the run bar has no check list and no "Needs attention";
@@ -130,7 +130,7 @@ Implementer notes:
   Every other existing test of `Home.test.tsx` and `tokens.test.ts` passes unchanged; if one fails, stop and report.
 
   Verify: every new test fails.
-- [ ] 2.2 Implement design D1 and D2 in `frontend/src/pages/Home.tsx` and the CSS in `frontend/src/styles/layout.css` and `components.css`.
+- [x] 2.2 Implement design D1 and D2 in `frontend/src/pages/Home.tsx` and the CSS in `frontend/src/styles/layout.css` and `components.css`.
 
   Verify: the tests from 2.1 pass, and `npm test -- --run` passes in `frontend/`. Mutations G1–G7 and M1 each fail the tests named for them:
   - G1: grouping ignores the error text and groups every failed check → `groups sources that failed with the same error…`;

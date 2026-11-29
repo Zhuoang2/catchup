@@ -177,6 +177,15 @@ it('spans and separates the Home run bar with one-row ready controls at all widt
 
 type LayoutRule = { selector: string; body: string; container: string | null }
 
+it('gives Latest the compact masthead when it shows a digest', () => {
+  const rules = layoutRules(readFileSync('src/styles/layout.css', 'utf8'))
+  for (const [part, declaration] of [['.app-header', /flex-direction:\s*row/], ['.masthead-line', /display:\s*none/]] as const) {
+    const rule = rules.find(rule => splitSelectors(rule.selector).includes(`.app[data-screen="latest"]:has(.page-digest) ${part}`))
+    expect(rule?.body).toMatch(declaration)
+    expect(splitSelectors(rule!.selector)).toContain(`.app[data-screen="digest"] ${part}`)
+  }
+})
+
 it('shows item action buttons with a border at rest, and Feedback pressed while open', () => {
   const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
   expect(rules.find(rule => rule.selector === '.item-actions .btn-ghost')?.body)

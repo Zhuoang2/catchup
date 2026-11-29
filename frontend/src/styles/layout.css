@@ -49,10 +49,10 @@
   position: sticky; bottom: 0; z-index: 1; background: var(--bg);
   /* Paint the background across the whole row so text in other columns does not show beside the bar. */
   box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
-.app[data-screen="digest"] .app-header { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; padding-top: .7rem; gap: .5rem 1.5rem; }
-.app[data-screen="digest"] .brand { font-size: 1.9rem; }
-.app[data-screen="digest"] .masthead-line { display: none; }
-.app[data-screen="digest"] .app-header::after { margin-top: 0; }
+.app[data-screen="digest"] .app-header, .app[data-screen="latest"]:has(.page-digest) .app-header { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; padding-top: .7rem; gap: .5rem 1.5rem; }
+.app[data-screen="digest"] .brand, .app[data-screen="latest"]:has(.page-digest) .brand { font-size: 1.9rem; }
+.app[data-screen="digest"] .masthead-line, .app[data-screen="latest"]:has(.page-digest) .masthead-line { display: none; }
+.app[data-screen="digest"] .app-header::after, .app[data-screen="latest"]:has(.page-digest) .app-header::after { margin-top: 0; }
 @container (max-width: 900px) {
   .page-frame { --margin: 1rem; }
   .app .app-header { padding-top: .6rem; gap: .25rem; }

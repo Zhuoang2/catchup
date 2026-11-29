@@ -109,6 +109,10 @@ describe('optional connections and save scope', () => {
     expect(model).toHaveAccessibleDescription('Saved by the next successful test or by Save.')
     expect(reasoning).toHaveAccessibleDescription(
       'Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful. Saved by the next successful test or by Save.')
+    fireEvent.change(base, { target: { value: 'https://api.deepseek.com' } })
+    expect(model).toHaveAccessibleDescription('Saved by the next successful test or by Save.')
+    expect(reasoning).toHaveAccessibleDescription(
+      'Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful. Saved by the next successful test or by Save.')
     await expectAccessible(container)
   })
 

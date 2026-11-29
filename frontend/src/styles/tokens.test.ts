@@ -227,6 +227,9 @@ it('tightens the space around the run bar on Latest', () => {
   const main = layout.find(rule => rule.container === null
     && splitSelectors(rule.selector).includes('.app[data-screen="latest"]:has(.page-digest) .app-main'))
   expect(main?.body).toMatch(/padding-top:\s*1\.1rem/)
+  expect(layout.filter(rule => rule.container === null
+    && splitSelectors(rule.selector).some(selector => selector.endsWith('.app-main'))).map(rule => rule.selector))
+    .toEqual(['.app-main', '.app[data-screen="latest"]:has(.page-digest) .app-main'])
   const components = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
   expect(components.find(rule => rule.selector === '.run-bar')?.body).toMatch(/padding-bottom:\s*\.8rem/)
 })

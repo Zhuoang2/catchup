@@ -6,7 +6,7 @@ These scripts build the invented data behind `screenshots/` and take the screens
 - `stub.py` — a stub OpenAI-compatible model on `127.0.0.1:18909`. It answers summary calls with the summary written for the item's title, and grouping calls with the topics in `data.json`. An optional argument delays each answer, in seconds, so a run in progress can be captured.
 - `seed.py` — runs inside the container: `sources` inserts the sources, `batch N` inserts batch N's items as pending, `shift D` moves the newest run and digest back D days, and `checks N` replaces the failed checks of the invented hosts with plausible outcomes for batch N (the X account keeps its real "X token needed" failure).
 - `run.sh` — starts a run and waits for it to end.
-- `shoot.mjs` — full-page screenshots through the Chrome DevTools protocol, with phone emulation and the dark color scheme; `shots-*.json` list the screenshots.
+- `shoot.mjs` — full-page screenshots through the Chrome DevTools protocol, with phone emulation and the dark color scheme; `shots-*.json` list the screenshots. `shots-failed.json` (Latest after a run whose checks all failed, on the second instance right after its first run) and `shots-320.json` (six screens at 320 px, on the first instance after step 7) were added for `screenshots/after/`.
 
 ## Steps
 

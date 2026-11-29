@@ -323,7 +323,7 @@ The following **11 new cases passed before 8.2**, pinning existing behavior:
 | Same | `does not group failed sources without an error` | Some sources need attention after a run, grouping only identical nonempty errors; V8 |
 | Same | `links only a failed X account to Settings` | Failed X account, successful account with a gap; V9 |
 | `components/DigestArticle.test.tsx` | `folds the index when the window narrows` | Index on a phone, responsive transition and one summary title; D4; V12, V13 |
-| `styles/tokens.test.ts` | `keeps the optional connections on the settings grid` | Optional connections; D6; V15 |
+| `styles/tokens.test.ts` | `keeps the optional connections on the settings grid` | Optional connections; D7; V15 |
 | `pages/Settings.test.tsx` | `says a choice waits for a test or Save while the provider or address is not the saved one` | Settings explain risk and keep secrets out of view / Choose reasoning in Settings, conditional save timing; V16 |
 | Same | `says Reasoning waits for a test or Save until a model is saved` | Choose reasoning in Settings, no saved model; V17 |
 | Same | `returns focus to the Disconnect of the browser whose confirmation closed` | Disconnect with the keyboard, successive browser confirmations; D7; V19, V20 |
@@ -421,3 +421,71 @@ Claude Code performs those at review. No server was started or touched, and
 ports 8800, 8811, and 18909 were not touched. No temporary helper files,
 protected-artifact edits, external writes, push, merge, tag, PR, or archive.
 No blocked work, contradictory plan, unexpected baseline, or mutation survivor.
+
+## Review by Claude Code
+
+Reviewed in worktree `wt11`, on the branch. Droid's first run started at the plan commit `f876d0b` and ended at `e8a1531`; its fix round started at `f060094` (group 8 with the fresh-eyes amendments) and ended at `d4626a9`. Claude's review commit follows.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Backend `uv run --offline pytest` | 1459 passed on `e8a1531` and on `d4626a9` |
+| Frontend `npm test -- --run`, `npm run build` | 458 passed on `e8a1531`; 472 on `d4626a9` and after Claude's review commit, which adds assertions to two tests of group 8; build passed |
+| Extension `npm test -- --run`, `npm run build` | 169 passed; build passed |
+| `DO_NOT_TRACK=1 openspec validate --all --strict` | 12 passed |
+| `git diff --check f876d0b..HEAD` | clean |
+| `scripts/docker-smoke.sh catchup:fix11-local` | 12 of 12, on the image built from `e8a1531` and again on the image built from `d4626a9` |
+
+### Live check
+
+Two scratch containers from `catchup:fix11-local`, built from `d4626a9`, ran on their own volumes on ports 8813 and 8814, with the stub model of `demo/` in place of a provider and the demo data of `demo/README.md` (three digests, bookmarks, likes, two ratings, Items to show 10). The run-1 image was checked the same way first; only the measurements and the run bar changed in the fix round.
+
+**Measurements** (`demo/measure.mjs`, the design's Goals):
+
+| | Before | Proposal 1 prototype | After run 1 | After the fix round | Goal |
+| --- | --- | --- | --- | --- | --- |
+| First topic, 1440×900 | 562 px | 430 px | 455 px | 441 px | ≤ 450 px |
+| First item title, 390×844 | 922 px | 665 px | 767 px | 754 px | ≤ 844 px |
+| First topic, 1024×900 | — | — | 485 px | 472 px | — |
+| Horizontal scroll at 320 px | — | — | none | none on Latest, Sources, History, Bookmarks, digest No. 1, and Settings | none |
+
+None of the 32 screenshots of `demo/shots-digest.json` scrolls sideways. Run 1 missed the 1440 goal by 5 px because design D1 had left out the prototype's spacing above and below the run bar; the fix round added it (D1 corrected).
+
+**Screens and states** (`screenshots/after/`, 44 screenshots named as in `screenshots/before/`, plus `09-latest-failed-checks-*` and `30-*-320`):
+- Latest with a digest uses the compact masthead; the run bar's Generate is normal size; the meta row holds the limit line; the index shows "Web platform 2 of 3" and the other counts; a trimmed topic ends with "1 more item in this topic is hidden."; item actions have a border, and "Rated: Good" follows them.
+- During a run: "Needs attention" lists only the failed X account, with "X token needed" and "Check the X token in Settings", and "Show every source (8)" holds the rest. After a run: "Digest No. 3 is ready · 5 items · Tokens: …", with the X account under "Needs attention". After a run in which every check failed: "No new content · None of your 8 sources could be checked · Tokens: 0 in / 0 out", one entry naming the seven sources with "The source host could not be resolved." once, and the X account as its own entry with its link.
+- Sources: kinds as quiet text, a muted Delete, "Last check: X token needed" with the Settings link on the X account, the possible-gap line, "城市与设计" marked `lang="zh"`; previewing `https://x.com/some_account` shows the X token notice.
+- Settings: three numbered steps, "Optional connections" with unnumbered Browser extension and X accounts, the save bar's scope line, "Connected … · last used …".
+
+**Keyboard and focus** (in the app's browser pane, on port 8813):
+- Disconnect moves focus to Cancel, whose group reads "Disconnect Chrome on this Mac? The extension stops working until you connect it again."; Cancel returns focus to Disconnect.
+- "Test X token" appears once a token is typed. After saving a test token, "Remove X token" moves focus to Cancel; Cancel returns it to "Remove X token"; confirming moves it to the X token field and announces "X token removed."
+- The Model and Reasoning hints read "Saved as soon as you choose." with the saved provider and address; headings are h2 for the steps and "Optional connections", h3 for the two groups, and h4 for "Connected browsers".
+- At 375 px the index is one line, "In this digest · 7 sections", focusable, and opens to its seven entries; following an entry focuses that topic. At 700 px the index is not folded and the masthead stays compact.
+- On Sources at 700 px, previewing an X address moves focus to the X token field, described by the notice and the hint; the address is not marked invalid; Preview becomes secondary.
+
+The containers, their volumes, the key file, the stub model, and the browser tab were removed afterwards, and so was the research instance `catchup-ui11` with its volume.
+
+### Findings
+
+- **`/code-review` (high) on `f876d0b..e8a1531`:** three nits.
+  - A rate-limited X account was sent to Settings: the same as the spec sub-agent's S-1, fixed in the fix round.
+  - Droid's log entry gave a paraphrase as its prompt: Claude replaced it with excerpts of the prompt as run and added the session lines.
+  - The X token removal and the "Delete all X data" confirmations can be open at once: not fixing. No requirement covers it, and each confirmation acts on its own.
+- **Spec sub-agent on run 1** (independent, detached worktree): 13 findings, no blocker. All 31 named mutations failed their tests, and restoring the source files of `f876d0b` under the new tests gave 95 failures, which covered every new test. Of its own 29 mutations, 24 survived: 19 were test gaps, and 5 were equivalent or marginal (O9, O14, O15, O16, O20; recorded). Claude verified each finding against the code and the sub-agent's probes:
+  - S-1 (a rate-limited X account got the X token link on Latest) and S-2 (the "Show every source" list repeated the link and the gap line) are behaviour defects: fixed in the fix round;
+  - S-3 to S-12 are spec and design conditions without a test: tests added in the fix round, each with a mutation;
+  - S-13 (an assertion loosened beyond its decision): restored in the fix round.
+  - Claude's own finding from the live check, the first topic at 455 px, was an error in the plan (D1): fixed in the fix round.
+- **Fresh-eyes check of group 8** (a sub-agent that carried out the group in a throwaway worktree): one blocker (a test without the saved digest its expected text needs), two should-fix items (three tests fail today, not four; V19 was equivalent under React 19), and five nits. All held and were applied in `f060094`.
+- **`/code-review` (high) on `f060094..d4626a9`:** no findings.
+- **Spec sub-agent on the fix round:** no blocker. The three "fail today" tests failed for their stated reasons on the old code (3 failed, 365 passed), and all 24 mutation runs failed their tests. Of its own 19 mutations, 6 survived:
+  - **Fixed by Claude (tests only, D-023 class c):**
+    - a saved digest's page keeping its spacing (design D1) had no test: `tightens the space around the run bar on Latest` now checks that only the base rule and the Latest rule set `.app-main`'s padding, and fails when the rule also lists `.app[data-screen="digest"] .app-main` (1 failed, 33 passed);
+    - the provider condition of the save-timing hint could be dropped, because changing the provider also changes the address: `says a choice waits for a test or Save while the provider or address is not the saved one` now restores the saved address after switching the provider and still expects "Saved by the next successful test or by Save.", and fails when `savesChoice` drops `provider === savedProvider` (1 failed, 96 passed).
+
+    Both mutations ran in a `git archive` export of the branch.
+  - **Fixed by Claude (docs):** the report named D6 for the optional-connections grid test (it is D7), and Droid's fix-round log entry now also quotes the prompt's stop rule.
+  - **Rejected:** the claim that "GPT-6.1 Sol" in Droid's log entry had no source; Droid's session file records `modelId` `gpt-6.1-sol`, and Claude added it to the first run's entry too.
+  - **Recorded, not fixed:** M2 (checking `rate_limited` before the grouped entry) and M16 (the new rule before the base rule) are equivalent; M3 (`http_status !== 429` for `rate_limited`) and M13 (a second, overriding `padding-top` in the same rule) are marginal.

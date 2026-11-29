@@ -35,6 +35,64 @@ afterEach(() => {
 })
 
 describe('sources', () => {
+  it('shows the last check\'s error, with a Settings link for an X account', async () => {
+    fetchMock.mockResolvedValue(respond([
+      { ...saved, possible_gap: false, last_error: 'The source could not be fetched.' },
+      { ...saved, id: 3, title: 'Writer', kind: 'x', possible_gap: false, last_error: 'X token needed' },
+      { ...saved, id: 4, title: 'No error', possible_gap: false, last_error: null },
+    ]))
+    const { container } = page()
+    const feed = (await screen.findByRole('button', { name: 'Delete Example News' })).closest('li')!
+    expect(feed).toHaveTextContent('Last check: The source could not be fetched.')
+    expect(within(feed).queryByRole('link', { name: 'Check the X token in Settings' })).toBeNull()
+    const x = screen.getByRole('button', { name: 'Delete Writer' }).closest('li')!
+    expect(x).toHaveTextContent('Last check: X token needed')
+    expect(within(x).getByRole('link', { name: 'Check the X token in Settings' })).toHaveAttribute('href', '/settings')
+    expect(screen.getByRole('button', { name: 'Delete No error' }).closest('li')).not.toHaveTextContent('Last check:')
+    await expectAccessible(container)
+  })
+
+  it('explains a possible gap in the row', async () => {
+    fetchMock.mockResolvedValue(respond([saved]))
+    const { container } = page()
+    const row = (await screen.findByRole('button', { name: 'Delete Example News' })).closest('li')!
+    expect(row).toHaveTextContent('Older items may have dropped off the feed between checks.')
+    await expectAccessible(container)
+  })
+
+  it('asks for an X token without marking the address invalid', async () => {
+    fetchMock.mockImplementation(async (path: string) => path === '/api/sources' ? respond([])
+      : respond({ error: { code: 'x_token_required', message: 'X token needed.' } }, 422))
+    const { container } = page()
+    const address = screen.getByLabelText('Website or feed URL')
+    fireEvent.change(address, { target: { value: 'https://x.com/simonw' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const token = await screen.findByLabelText('X API token')
+    expect(address).not.toHaveAttribute('aria-invalid')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(token.closest('form')!.firstElementChild).toHaveTextContent('Following X accounts needs your own X API token. Reads are billed to your X developer account.')
+    expect(token).toHaveFocus()
+    expect(token.getAttribute('aria-describedby')).toMatch(/^source-x-token-notice /)
+    expect(screen.getByRole('button', { name: 'Preview' })).toHaveClass('btn-secondary')
+    expect(screen.getByRole('button', { name: 'Save and preview' })).toHaveClass('btn-primary')
+    await expectAccessible(container)
+  })
+
+  it('marks a Chinese source title', async () => {
+    fetchMock.mockResolvedValue(respond([{ ...saved, title: '城市与设计' }]))
+    const { container } = page()
+    expect(await screen.findByText('城市与设计')).toHaveAttribute('lang', 'zh')
+    await expectAccessible(container)
+  })
+
+  it('lists X accounts among the supported kinds', async () => {
+    const { container } = page()
+    await screen.findByText('No sources yet')
+    expect(container.querySelector('.rail')).toHaveTextContent('X accounts — with your own X API token')
+    expect(container.querySelector('.examples')).toHaveTextContent('An X account')
+    await expectAccessible(container)
+  })
+
   it('previews a Bilibili uploader with its space address and the terms note', async () => {
     fetchMock.mockImplementation(async (path: string) => path === '/api/sources'
       ? respond([])

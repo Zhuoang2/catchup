@@ -172,7 +172,7 @@ Implementer notes:
 
 ## 4. Sources and the last check's error (source-management, user-interface; design D5, D6)
 
-- [ ] 4.1 Write failing tests:
+- [x] 4.1 Write failing tests:
   - in `backend/tests/test_sources_api.py`, `test_source_list_exposes_last_check_error` (new; "Last check failed", "Last check rate limited or fine"). Follow `test_source_list_exposes_check_rate_limit`, parametrized over `(status, http_status, error, expected)`:
     - `("failed", 503, "The source could not be fetched.", "The source could not be fetched.")`;
     - `("failed", 429, "The source is rate limiting requests. Try again later.", None)`;
@@ -202,7 +202,7 @@ Implementer notes:
   Existing tests that may change: none. The X token tests in `Sources.test.tsx` do not assert the address error, so they pass unchanged; if one fails, stop and report.
 
   Verify: the backend test fails with `KeyError: 'last_error'`; the new frontend tests fail.
-- [ ] 4.2 Implement design D6 (and D5's `lang` on Sources titles):
+- [x] 4.2 Implement design D6 (and D5's `lang` on Sources titles):
   - in `backend/src/catchup/api/sources.py` `list_sources`: `last_error`;
   - in `frontend/src/pages/Sources.tsx`: the rows, the X token flow, and the rail and empty-state lists;
   - in `frontend/src/styles/layout.css` and `components.css`: the CSS.

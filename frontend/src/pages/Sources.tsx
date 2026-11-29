@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ApiError, request } from '../api/client'
 import { parseDate, shortDateTime } from '../components/format'
 import { Icon } from '../components/Icon'
+import { textLang } from '../components/lang'
 import { useDocumentTitle } from '../components/useDocumentTitle'
 import { Button, Chip, KindBadge, PageHead, Rail, type SourceKind } from '../components/ui'
 
@@ -16,6 +17,7 @@ type Source = {
   id: number; title: string; feed_url: string; site_url: string; kind: SourceKind
   last_check_at: string | null; last_check_status: string | null; possible_gap: boolean
   http_status: number | null; rate_limited: boolean; waiting_count?: number
+  last_error: string | null
 }
 
 const LOADING = 'Loading the preview…'
@@ -138,8 +140,13 @@ export default function Sources() {
   const emptyHeadingRef = useRef<HTMLHeadingElement>(null)
   const deleteRefs = useRef(new Map<number, HTMLButtonElement>())
   const addressRef = useRef<HTMLInputElement>(null)
+  const xTokenRef = useRef<HTMLInputElement>(null)
   const previewHeadingRef = useRef<HTMLHeadingElement>(null)
   const [focusAfterPreview, setFocusAfterPreview] = useState<'preview' | 'address' | null>(null)
+
+  useLayoutEffect(() => {
+    if (needsXToken) xTokenRef.current?.focus()
+  }, [needsXToken])
 
   useLayoutEffect(() => {
     if (focusAfterPreview) {
@@ -190,7 +197,7 @@ export default function Sources() {
     } catch (err) {
       if (id !== previewRequest.current) return
       if (err instanceof ApiError && err.code === 'x_token_required') setNeedsXToken(true)
-      setFieldError(describeError(err))
+      else setFieldError(describeError(err))
     }
     setMessage('')
     setPreviewing(false)
@@ -278,16 +285,17 @@ export default function Sources() {
         }}
         placeholder="https://example.com" required aria-invalid={fieldError ? true : undefined}
         aria-describedby={`${fieldError ? 'url-error ' : ''}url-hint`}/>
-        <Button variant={preview ? 'secondary' : 'primary'} type="submit"
+        <Button variant={preview || needsXToken ? 'secondary' : 'primary'} type="submit"
           aria-disabled={previewing || undefined}>Preview</Button></div>
       {fieldError && <p className="field-error" id="url-error" role="alert"><Icon name="alert"/>{fieldError}</p>}
       <p className="field-hint" id="url-hint">Paste a page address. CatchUp looks for its feed and shows a preview before saving.</p>
     </form>
     {needsXToken && <form className="card" onSubmit={event => void saveXAndPreview(event)}>
+      <p id="source-x-token-notice" className="notice">Following X accounts needs your own X API token. Reads are billed to your X developer account.</p>
       <label className="field-label" htmlFor="source-x-token">X API token</label>
-      <input className="input" id="source-x-token" type="password" value={xToken}
+      <input className="input" id="source-x-token" type="password" value={xToken} ref={xTokenRef}
         autoComplete="new-password" aria-invalid={xTokenError ? true : undefined}
-        aria-describedby={`${xTokenError ? 'source-x-token-error ' : ''}source-x-token-hint`}
+        aria-describedby={`source-x-token-notice ${xTokenError ? 'source-x-token-error ' : ''}source-x-token-hint`}
         onChange={event => setXToken(event.target.value)} required/>
       {xTokenError && <p className="field-error" id="source-x-token-error" role="alert">
         <Icon name="alert"/>{xTokenError}</p>}
@@ -307,7 +315,7 @@ export default function Sources() {
       <h2 ref={emptyHeadingRef} tabIndex={-1}>No sources yet</h2>
       <p>Paste the address of something you follow. CatchUp finds its feed for you.</p>
       <ul className="examples"><li>A blog or news site</li><li>A podcast feed or Apple Podcasts link</li>
-        <li>A YouTube channel</li><li>A Bluesky or Mastodon profile</li></ul>
+        <li>A YouTube channel</li><li>A Bluesky or Mastodon profile</li><li>An X account</li></ul>
     </div> : <>
       <ul className="source-list">{sources.map(source => confirmId === source.id
         ? <li className="source-row source-confirm" key={source.id}>
@@ -322,10 +330,16 @@ export default function Sources() {
         </li>
         : <li className="source-row" key={source.id}>
           <span className="source-icon"><Icon name={source.kind}/></span>
-          <div className="source-main"><p className="source-title">{source.title} <KindBadge kind={source.kind}/></p>
+          <div className="source-main"><p className="source-title"><span lang={textLang(source.title)}>{source.title}</span> <KindBadge kind={source.kind}/></p>
             {source.kind === 'capture' ? <p>{pluralPages(source.waiting_count ?? 0)}</p>
               : <p className="source-feed" title={source.kind === 'x' || source.kind === 'bilibili' ? source.site_url : source.feed_url}>
-                {source.kind === 'x' || source.kind === 'bilibili' ? source.site_url : source.feed_url}</p>}</div>
+                {source.kind === 'x' || source.kind === 'bilibili' ? source.site_url : source.feed_url}</p>}
+            {source.last_check_status === 'failed' && !source.rate_limited && source.last_error && <p className="source-error">
+              Last check: {source.last_error}
+              {source.kind === 'x' && <>{' '}<Link to="/settings">Check the X token in Settings</Link></>}
+            </p>}
+            {source.possible_gap && <p className="source-note">Older items may have dropped off the feed between checks.</p>}
+          </div>
           {source.kind !== 'capture' && <SourceStatus source={source}/>}
           <Button variant="ghost" size="sm" className="btn-danger" type="button"
             ref={node => { if (node) deleteRefs.current.set(source.id, node)
@@ -339,7 +353,8 @@ export default function Sources() {
           <li>Podcasts — summarized from published transcripts</li>
           <li>YouTube channels — captions are opt-in in Settings</li>
           <li>Bilibili uploaders — through an RSSHub you run</li>
-          <li>Bluesky and Mastodon profiles</li></ul>
+          <li>Bluesky and Mastodon profiles</li>
+          <li>X accounts — with your own X API token</li></ul>
         <p className="rail-meta">Apple Podcasts links work too; CatchUp finds the show’s feed.</p>
       </section>
       {!!sources?.length && <section className="rail-box"><h2 className="rail-title">Checks</h2>

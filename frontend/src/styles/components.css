@@ -7,7 +7,7 @@
 .digest-limit { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .75rem; }
 .digest-limit p { margin: 0; color: var(--muted); font-size: .92em; }
 .title-time { color: var(--muted); font-weight: 400; }
-.eyebrow, .section-label, .chip, .badge, .toc-title { font-variant-caps: all-small-caps; letter-spacing: .08em; }
+.eyebrow, .section-label, .badge, .toc-title { font-variant-caps: all-small-caps; letter-spacing: .08em; }
 .eyebrow { color: var(--accent); font-size: .8em; font-weight: 600; }
 .section-label { font-size: .9em; font-weight: 700; color: var(--muted); }
 .section-label, .field-label, .btn, .source-feed, .digest-meta { font-family: var(--font-body); }
@@ -164,6 +164,13 @@
 .source-main { min-width: 0; }
 .source-title { font-weight: 650; }
 .source-title .badge { margin-left: .4rem; }
+.source-title .badge-kind { background: none; padding: 0; font-variant-caps: normal; letter-spacing: 0; }
+.source-title .badge-kind .icon { display: none; }
+.source-error { color: var(--error); font-size: .85em; }
+.source-note { color: var(--muted); font-size: .85em; }
+.source-row .btn-danger { color: var(--muted) !important; }
+.source-row .btn-danger:not(:disabled):not([aria-disabled="true"]):hover { color: var(--error) !important; }
+.source-row .btn-danger:focus-visible { color: var(--error) !important; }
 .source-feed { color: var(--subtle); font-size: .8em; overflow-wrap: anywhere; }
 .source-status { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .source-time { color: var(--subtle); font-size: .78em; width: 100%; text-align: right; }

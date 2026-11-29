@@ -177,6 +177,36 @@ it('spans and separates the Home run bar with one-row ready controls at all widt
 
 type LayoutRule = { selector: string; body: string; container: string | null }
 
+it('lets the phone rules for source status and time win', () => {
+  const rules = layoutRules(readFileSync('src/styles/layout.css', 'utf8'))
+    .filter(rule => rule.container === '@container (max-width: 640px)')
+  expect(rules.find(rule => rule.selector === '.source-row .source-status')?.body).toMatch(/justify-content:\s*flex-start/)
+  expect(rules.find(rule => rule.selector === '.source-row .source-time')?.body).toMatch(/text-align:\s*left/)
+})
+
+it('keeps status chips out of small caps', () => {
+  const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+  for (const rule of rules.filter(rule => /font-variant-caps:\s*all-small-caps/.test(rule.body))) {
+    expect(splitSelectors(rule.selector)).not.toContain('.chip')
+  }
+})
+
+it('keeps a source row\'s Delete neutral until hovered or focused', () => {
+  const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+  const body = (selector: string) => rules.find(rule => rule.selector === selector)?.body
+  expect(body('.source-row .btn-danger')).toMatch(/color:\s*var\(--muted\)\s*!important/)
+  expect(body('.source-row .btn-danger:not(:disabled):not([aria-disabled="true"]):hover')).toMatch(/color:\s*var\(--error\)\s*!important/)
+  expect(body('.source-row .btn-danger:focus-visible')).toMatch(/color:\s*var\(--error\)\s*!important/)
+})
+
+it('shows a row\'s kind as quiet text', () => {
+  const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+  const badge = rules.find(rule => rule.selector === '.source-title .badge-kind')?.body
+  expect(badge).toMatch(/font-variant-caps:\s*normal/)
+  expect(badge).toMatch(/background:\s*none/)
+  expect(rules.find(rule => rule.selector === '.source-title .badge-kind .icon')?.body).toMatch(/display:\s*none/)
+})
+
 it('gives Latest the compact masthead when it shows a digest', () => {
   const rules = layoutRules(readFileSync('src/styles/layout.css', 'utf8'))
   for (const [part, declaration] of [['.app-header', /flex-direction:\s*row/], ['.masthead-line', /display:\s*none/]] as const) {

@@ -74,8 +74,8 @@
   .stepper { flex-direction: column; gap: .35rem; }
   .step + .step::before { display: none; }
   .source-row { grid-template-columns: auto 1fr; }
-  .source-status { justify-content: flex-start; grid-column: 2; }
-  .source-time { text-align: left; }
+  .source-row .source-status { justify-content: flex-start; grid-column: 2; }
+  .source-row .source-time { text-align: left; }
   .source-row .btn { grid-column: 2; justify-self: start; padding-left: 0; }
   .input-row { flex-direction: column; }
   .history-link { grid-template-columns: auto 1fr; }

@@ -342,6 +342,7 @@ def list_sources(session: Session = Depends(get_session)) -> list[dict]:
             "possible_gap": last.possible_gap if last else False,
             "http_status": last.http_status if last else None,
             "rate_limited": is_rate_limited(last),
+            "last_error": last.error if last and last.status == "failed" and not is_rate_limited(last) else None,
             **({"waiting_count": session.scalar(
                 select(func.count()).select_from(Item).where(
                     Item.source_id == source.id, Item.state == "pending",

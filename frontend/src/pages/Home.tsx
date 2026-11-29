@@ -330,10 +330,11 @@ export default function Home() {
       </section>
     }/>
     : <section className="page page-generate">
-    <PageHead title="Generate digest" lede={firstRun
-      ? 'Check the sources you follow and summarize what is new since your last digest.'
-      : sources === null ? 'Check your sources and summarize everything new since your last digest.'
-        : `Check your ${plural(checkedSources?.length ?? 0, 'source')} and summarize everything new since your last digest.`}
+    <PageHead title={firstRun ? 'Set up CatchUp' : noSources ? 'Add your first sources' : 'Generate digest'} lede={firstRun
+      ? 'CatchUp checks the sources you follow and summarizes what is new with your own AI model.'
+      : noSources ? 'Add a blog, podcast, channel, or profile you follow. Each digest then covers what is new since the previous one.'
+        : sources === null ? 'Check your sources and summarize what is new.'
+          : `Check your ${plural(checkedSources?.length ?? 0, 'source')} and summarize what is new.`}
       className="hero">
       <div className="hero-actions">
         {firstRun ? <>
@@ -360,14 +361,12 @@ export default function Home() {
     {visibleNewDigestError && <Alert tone="error" title="Could not load the new digest"
       actions={<Link to={`/digests/${visibleNewDigestError.id}`}>View digest</Link>}>
       {visibleNewDigestError.message}</Alert>}
-    {firstRun && <Alert title="Set up your model first." actions={<Link className={buttonClass('ghost')} to="/sources">Add sources</Link>}>
-      CatchUp summarizes with your own AI model. Add a provider and key in Settings, then add a few sources.
-    </Alert>}
     {run && <RunStateContent run={run} compact={false} firstRun={firstRun}
       loadingNewDigest={!!run.digest_id && !visibleNewDigestError} configurationError={configurationError} sources={sources}/>}
-    <Rail>{firstRun ? <>
+    <Rail>{firstRun || noSources ? <>
       <section className="rail-box"><h2 className="rail-title">Getting started</h2>
-        <ol className="rail-steps"><li><Link to="/settings">Set up your model</Link></li>
+        <ol className="rail-steps"><li>{firstRun ? <Link to="/settings">Set up your model</Link>
+          : <><Icon name="check"/>Set up your model<span className="sr-only"> (done)</span></>}</li>
           <li><Link to="/sources">Add a few sources</Link></li><li>Generate your first digest</li></ol>
       </section>
     </> : <>

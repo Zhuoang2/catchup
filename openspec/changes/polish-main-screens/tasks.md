@@ -144,7 +144,7 @@ Implementer notes:
 
 ## 3. First run and no sources (user-interface; design D3)
 
-- [ ] 3.1 Write failing tests in `frontend/src/pages/Home.test.tsx`:
+- [x] 3.1 Write failing tests in `frontend/src/pages/Home.test.tsx`:
   - `titles the first run "Set up CatchUp" with one guidance block` (new; "First run"). With no model and no digest, expect:
     - the `h1` reads "Set up CatchUp";
     - the lede reads "CatchUp checks the sources you follow and summarizes what is new with your own AI model.";
@@ -164,7 +164,7 @@ Implementer notes:
   - `puts model setup first with a visible disabled Generate and a state-aware rail: %s` (the removed alert held the only "Add sources" link on first run, so expect `queryByRole('link', { name: 'Add sources' })` to be null there).
 
   Verify: the new tests fail.
-- [ ] 3.2 Implement design D3 in `frontend/src/pages/Home.tsx`.
+- [x] 3.2 Implement design D3 in `frontend/src/pages/Home.tsx`.
 
   Verify: the tests pass, and `npm test -- --run` passes in `frontend/`. Mutations F1 and F2 each fail the tests named for them:
   - F1: the no-sources rail shows "Your sources" again → `titles the no-sources state…`;

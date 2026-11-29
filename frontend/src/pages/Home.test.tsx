@@ -182,6 +182,47 @@ it('uses normal-size actions in the run bar', async () => {
   expect(await screen.findByRole('button', { name: 'Generate digest' })).toHaveClass('btn-lg')
 })
 
+it('titles the first run "Set up CatchUp" with one guidance block', async () => {
+  const { container } = mockPage({ ready: false })
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Set up CatchUp')
+  expect(container.querySelector('.lede')).toHaveTextContent('CatchUp checks the sources you follow and summarizes what is new with your own AI model.')
+  expect(screen.queryByText('Set up your model first.')).toBeNull()
+  const rail = within(container.querySelector('.rail') as HTMLElement)
+  expect(rail.getByRole('heading', { name: 'Getting started' })).toBeInTheDocument()
+  expect(rail.getByRole('link', { name: 'Set up your model' })).toHaveAttribute('href', '/settings')
+  expect(rail.getByRole('link', { name: 'Add a few sources' })).toHaveAttribute('href', '/sources')
+  await expectAccessible(container)
+})
+
+it('titles the no-sources state and marks the model step done', async () => {
+  const { container } = mockPage({ sources: [] })
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Add your first sources')
+  expect(container.querySelector('.lede')).toHaveTextContent('Add a blog, podcast, channel, or profile you follow. Each digest then covers what is new since the previous one.')
+  const rail = within(container.querySelector('.rail') as HTMLElement)
+  expect(rail.getByRole('heading', { name: 'Getting started' })).toBeInTheDocument()
+  expect(rail.queryByRole('heading', { name: 'Your sources' })).toBeNull()
+  const step = container.querySelector('.rail-steps li')!
+  expect(step).toHaveTextContent('Set up your model (done)')
+  expect(step.querySelector('a')).toBeNull()
+  expect(rail.getByRole('link', { name: 'Add a few sources' })).toHaveAttribute('href', '/sources')
+  await expectAccessible(container)
+})
+
+it('words the ready lede without a last digest', async () => {
+  const ready = mockPage()
+  expect(await screen.findByText('Check your 3 sources and summarize what is new.')).toBeInTheDocument()
+  ready.unmount()
+  fetchMock.mockImplementation(async (path: string) => {
+    if (path === '/api/settings/model') return respond({ key_set: true })
+    if (path === '/api/sources') throw Error('Sources unavailable')
+    if (path === '/api/digests/latest' || path === '/api/digest-runs/active') return respond(null)
+    throw Error(path)
+  })
+  const unknown = render(<MemoryRouter><Home/></MemoryRouter>)
+  expect(await screen.findByText('Check your sources and summarize what is new.')).toBeInTheDocument()
+  await expectAccessible(unknown.container)
+})
+
 it('labels a deferred X check without listing it under Needs attention', async () => {
   const xCheck = { source_id: 4, source_title: 'Writer', status: 'deferred', possible_gap: false,
     error: null, rate_limited: false, http_status: null }
@@ -247,7 +288,7 @@ it('counts Bilibili uploaders only when there are some', async () => {
 
 it('keeps saved pages out of visible source counts but allows capture-only runs', async () => {
   const { container } = mockPage({ sources: [sources[0], captures] })
-  expect(await screen.findByText('Check your 1 source and summarize everything new since your last digest.'))
+  expect(await screen.findByText('Check your 1 source and summarize what is new.'))
     .toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Your sources' }).closest('section')).toHaveTextContent('1')
   expect(screen.getByRole('button', { name: 'Generate digest' })).toBeEnabled()
@@ -1186,7 +1227,7 @@ it.each([['existing sources', sources], ['no sources (fresh install)', []]])(
   expect(screen.queryByRole('heading', { name: 'Last digest' })).toBeNull()
   expect(screen.queryByRole('heading', { name: 'Your sources' })).toBeNull()
   expect(container.querySelector('.hero-last')).toBeNull()
-  expect(screen.queryByRole('link', { name: 'Add sources' })).not.toHaveClass('btn-primary')
+  expect(screen.queryByRole('link', { name: 'Add sources' })).toBeNull()
   await expectAccessible(container)
 })
 
@@ -1426,7 +1467,7 @@ it('does not invent source counts when the source list cannot be read', async ()
   })
   const { container } = render(<MemoryRouter><Home/></MemoryRouter>)
   expect(await screen.findByRole('alert')).toHaveTextContent('Sources unavailable')
-  expect(screen.getByText('Check your sources and summarize everything new since your last digest.'))
+  expect(screen.getByText('Check your sources and summarize what is new.'))
     .toBeInTheDocument()
   expect(screen.queryByText(/Check your 0 sources/)).toBeNull()
   expect(screen.queryByText(/Add sources before generating a digest/)).toBeNull()

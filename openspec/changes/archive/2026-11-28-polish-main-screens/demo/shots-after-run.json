@@ -1,0 +1,17 @@
+[
+ {
+  "name": "07-latest-run-finished-1440",
+  "path": "/",
+  "width": 1440,
+  "script": "[...document.querySelectorAll('button')].find(b => b.textContent.trim().toLowerCase() === 'generate digest').click()",
+  "afterScript": 22000
+ },
+ {
+  "name": "08-latest-no-new-content-390",
+  "path": "/",
+  "width": 390,
+  "mobile": true,
+  "script": "[...document.querySelectorAll('button')].find(b => b.textContent.trim().toLowerCase() === 'generate digest').click()",
+  "afterScript": 22000
+ }
+]

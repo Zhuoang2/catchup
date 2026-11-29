@@ -1,0 +1,209 @@
+[
+ {
+  "name": "p1-latest-1440",
+  "path": "/",
+  "width": 1440,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "digest.js"
+  ]
+ },
+ {
+  "name": "p1-latest-1440-viewport",
+  "path": "/",
+  "width": 1440,
+  "full": false,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "digest.js"
+  ]
+ },
+ {
+  "name": "p1-latest-1440-dark",
+  "path": "/",
+  "width": 1440,
+  "dark": true,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "digest.js"
+  ]
+ },
+ {
+  "name": "p1-latest-1024",
+  "path": "/",
+  "width": 1024,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "digest.js"
+  ]
+ },
+ {
+  "name": "p1-latest-390",
+  "path": "/",
+  "width": 390,
+  "mobile": true,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "digest.js"
+  ]
+ },
+ {
+  "name": "p1-latest-390-viewport",
+  "path": "/",
+  "width": 390,
+  "mobile": true,
+  "full": false,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "digest.js"
+  ]
+ },
+ {
+  "name": "p1-run-progress-1440",
+  "path": "/#run=progress",
+  "width": 1440,
+  "full": false,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "digest.js",
+   "run-mock.js"
+  ]
+ },
+ {
+  "name": "p1-run-done-1440",
+  "path": "/#run=done",
+  "width": 1440,
+  "full": false,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "digest.js",
+   "run-mock.js"
+  ]
+ },
+ {
+  "name": "p1-run-failed-390",
+  "path": "/#run=failed",
+  "width": 390,
+  "mobile": true,
+  "full": false,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "digest.js",
+   "run-mock.js"
+  ]
+ },
+ {
+  "name": "p1-feedback-open-1440",
+  "path": "/",
+  "width": 1440,
+  "full": false,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "digest.js"
+  ],
+  "script": "(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.trim().startsWith('Feedback')); b.click(); setTimeout(() => b.scrollIntoView({block: 'start'}), 300); })()"
+ },
+ {
+  "name": "p1-sources-1440",
+  "path": "/sources",
+  "width": 1440,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "sources.js"
+  ]
+ },
+ {
+  "name": "p1-sources-390",
+  "path": "/sources",
+  "width": 390,
+  "mobile": true,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "sources.js"
+  ]
+ },
+ {
+  "name": "p1-sources-x-token-1440",
+  "path": "/sources",
+  "width": 1440,
+  "full": false,
+  "css": [
+   "p1.css"
+  ],
+  "script": "(() => { const i = document.querySelector('main input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'https://x.com/some_account'); i.dispatchEvent(new Event('input', {bubbles: true})); })(); setTimeout(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Preview').click(), 200);",
+  "afterScript": 3000,
+  "jsAfter": [
+   "sources-x.js"
+  ]
+ },
+ {
+  "name": "p1-settings-1440",
+  "path": "/settings",
+  "width": 1440,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "settings.js"
+  ]
+ },
+ {
+  "name": "p1-settings-1440-dark",
+  "path": "/settings",
+  "width": 1440,
+  "dark": true,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "settings.js"
+  ]
+ },
+ {
+  "name": "p1-settings-390",
+  "path": "/settings",
+  "width": 390,
+  "mobile": true,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "settings.js"
+  ]
+ },
+ {
+  "name": "p1-bookmarks-1440",
+  "path": "/bookmarks",
+  "width": 1440,
+  "css": [
+   "p1.css"
+  ],
+  "js": [
+   "bookmarks.js"
+  ]
+ }
+]

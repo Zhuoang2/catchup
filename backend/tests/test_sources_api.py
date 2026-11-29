@@ -728,3 +728,20 @@ def test_source_list_exposes_check_rate_limit(client, status, error, expected):
     assert source["last_check_status"] == "failed"
     assert source["http_status"] == status
     assert source["rate_limited"] is expected
+
+
+@pytest.mark.parametrize("status,http_status,error,expected", [
+    ("failed", 503, "The source could not be fetched.", "The source could not be fetched."),
+    ("failed", 429, "The source is rate limiting requests. Try again later.", None),
+    ("new_items", 200, None, None),
+])
+def test_source_list_exposes_last_check_error(client, status, http_status, error, expected):
+    with respx.mock(assert_all_mocked=True) as router:
+        serve_feed(router, entries_xml(1))
+        source_id = client.post("/api/sources", json={"feed_url": FEED_URL}).json()["id"]
+    with client.app.state.session_factory() as session:
+        session.add(SourceCheck(source_id=source_id, status=status, http_status=http_status,
+                                error=error, entries_seen=0, new_count=0,
+                                checked_at=NOW + timedelta(minutes=1)))
+        session.commit()
+    assert client.get("/api/sources").json()[0]["last_error"] == expected

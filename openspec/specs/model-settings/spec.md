@@ -327,7 +327,7 @@ When Reasoning is not `default` and the provider refuses a call with HTTP 400 or
 ### Requirement: Choose reasoning in Settings
 The Model provider group in Settings SHALL show a **Reasoning** select after **Model**. It shows the saved choice.
 - Its options are "Provider default" and "Low", and also "Off" while OpenAI-compatible is the selected provider.
-- Its hint reads "Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful." and is associated with the select for assistive technology.
+- Its hint reads "Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful." followed by "Saved as soon as you choose." while a choice would be saved right away (see below), and by "Saved by the next successful test or by Save." otherwise. The hint is associated with the select for assistive technology.
 - Choosing a provider other than the saved one MUST set Reasoning to "Provider default". Choosing the saved provider again MUST restore the saved choice.
 
 Every save from the Model provider group MUST send the Reasoning choice shown when that save starts: the automatic save after a successful test, a model choice, a Reasoning choice, and **Save**. A choice made while a connection test runs is therefore sent by the test's automatic save too. Only when another provider was chosen during the test does that save send the choice shown when the test started, which belongs to the tested provider.

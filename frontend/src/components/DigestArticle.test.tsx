@@ -12,7 +12,7 @@ it('shows only the most important items in their topics', async () => {
     link.textContent!.replace(' (opens the original)', ''))).toEqual(['A1', 'A2', 'C1', 'C2', 'C4'])
   expect(screen.queryByRole('heading', { name: 'Beta' })).toBeNull()
   expect(Array.from(screen.getByRole('navigation', { name: 'In this digest' }).querySelectorAll('li'))
-    .map(li => li.textContent)).toEqual(['Alpha 2', 'Gamma 3', 'Creator updates 2'])
+    .map(li => li.textContent)).toEqual(['Alpha 2', 'Gamma 3 of 4', 'Creator updates 2'])
   expect(screen.getByRole('link', { name: 'Video one (opens the original)' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Video two (opens the original)' })).toBeInTheDocument()
   expect(container.querySelector('.digest-meta')).toHaveTextContent('10 items')
@@ -292,6 +292,94 @@ function actionPage(marks = {}) {
   return render(<MemoryRouter><DigestArticle digest={actionDigest(marks)}/></MemoryRouter>)
 }
 
+it('marks Chinese item titles and source names without the screen-reader suffix', async () => {
+  const mixed = { ...digest, language: 'en', topics: [{ ...digest.topics[0], items: [
+    { ...digest.topics[0].items[0], title: '旧城更新里的步行街实验', source_name: '城市与设计' },
+    { ...digest.topics[0].items[0], id: 12, title: 'Rust 2.0 发布', source_name: 'Field Notes' },
+  ] }], creator_updates: [{ source_name: '城市播客', items: [{
+    title: '第一集', link: 'https://example.test/episode', published_at: null, reason: 'no_transcript',
+  }] }] }
+  const { container } = render(<MemoryRouter><DigestArticle digest={mixed}/></MemoryRouter>)
+  const textOnly = (text: string) => screen.getAllByText(text, { exact: true })
+    .find(element => !element.closest('button'))!
+  for (const text of ['旧城更新里的步行街实验', '城市与设计', '城市播客', '第一集']) {
+    expect(textOnly(text)).toHaveAttribute('lang', 'zh')
+  }
+  const title = screen.getByRole('link', { name: '旧城更新里的步行街实验 (opens the original)' })
+  expect(within(title).getByText('(opens the original)').closest('[lang="zh"]')).toBeNull()
+  for (const text of ['Rust 2.0 发布', 'Field Notes']) {
+    expect(textOnly(text)).not.toHaveAttribute('lang')
+    expect(textOnly(text).closest('[lang]')).toBeNull()
+  }
+  await expectAccessible(container)
+})
+
+it('counts shown items in the index and says how many a trimmed topic hides', async () => {
+  const { container } = render(<MemoryRouter><DigestArticle digest={limitedDigest} topItems={5}/></MemoryRouter>)
+  const entries = () => Array.from(screen.getByRole('navigation', { name: 'In this digest' })
+    .querySelectorAll('li')).map(li => li.textContent)
+  expect(entries()).toEqual(['Alpha 2', 'Gamma 3 of 4', 'Creator updates 2'])
+  const gamma = screen.getByRole('heading', { name: 'Gamma' }).closest('section')!
+  expect(gamma.lastElementChild).toHaveClass('topic-more')
+  expect(gamma.lastElementChild?.tagName).toBe('P')
+  expect(gamma.lastElementChild).toHaveTextContent('1 more item in this topic is hidden.')
+  expect(screen.getByRole('heading', { name: 'Alpha' }).closest('section')!.querySelector('.topic-more')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Show all 8' }))
+  expect(container.querySelector('.topic-more')).toBeNull()
+  expect(entries()).toEqual(['Alpha 2', 'Beta 2', 'Gamma 4', 'Creator updates 2'])
+  await expectAccessible(container)
+})
+
+it('says "2 more items in this topic are hidden." for a topic that hides two', () => {
+  render(<MemoryRouter><DigestArticle digest={limitedDigest} topItems={3}/></MemoryRouter>)
+  expect(screen.getByRole('heading', { name: 'Gamma' }).closest('section')!.querySelector('.topic-more'))
+    .toHaveTextContent('2 more items in this topic are hidden.')
+})
+
+it('folds the index into one line in a narrow window', async () => {
+  vi.stubGlobal('matchMedia', vi.fn(query => ({
+    matches: query === '(max-width: 640px)', addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  })))
+  const narrow = render(<MemoryRouter><DigestArticle digest={limitedDigest}/></MemoryRouter>)
+  const nav = screen.getByRole('navigation', { name: 'In this digest' })
+  const details = nav.querySelector('details')!
+  expect(details).toBeInTheDocument()
+  expect(details).not.toHaveAttribute('open')
+  expect(details.querySelector('summary')).toHaveTextContent('In this digest · 4 sections')
+  expect(details.querySelectorAll('a')).toHaveLength(4)
+  await expectAccessible(narrow.container)
+  narrow.unmount()
+  vi.unstubAllGlobals()
+  const wide = render(<MemoryRouter><DigestArticle digest={limitedDigest}/></MemoryRouter>)
+  expect(wide.container.querySelector('summary')).toBeNull()
+  expect(screen.getByRole('navigation', { name: 'In this digest' }).firstElementChild).toHaveTextContent('In this digest')
+})
+
+it('folds the index when the window narrows', async () => {
+  let changed: () => void = () => {}
+  const list = { matches: false,
+    addEventListener: vi.fn((_: string, listener: () => void) => { changed = listener }),
+    removeEventListener: vi.fn() }
+  vi.stubGlobal('matchMedia', vi.fn(() => list))
+  const { container } = render(<MemoryRouter><DigestArticle digest={limitedDigest}/></MemoryRouter>)
+  const nav = screen.getByRole('navigation', { name: 'In this digest' })
+  expect(nav.querySelector('details')).toBeNull()
+  act(() => { list.matches = true; changed() })
+  const details = nav.querySelector('details')!
+  expect(details).toBeInTheDocument()
+  expect(nav.querySelectorAll('.toc-title')).toHaveLength(1)
+  expect(nav.querySelector('.toc-title')).toBe(details.querySelector('summary'))
+  await expectAccessible(container)
+  vi.unstubAllGlobals()
+})
+
+it('puts the limit line in the meta row', () => {
+  const { container } = render(<MemoryRouter><DigestArticle digest={limitedDigest} topItems={5}/></MemoryRouter>)
+  const row = container.querySelector('.digest-meta-row')
+  expect(row).toContainElement(container.querySelector('.digest-meta') as HTMLElement)
+  expect(row).toContainElement(container.querySelector('.digest-limit') as HTMLElement)
+})
+
 it('shows Bookmark and Like on topic items and Feedback only with a summary', async () => {
   const { container } = actionPage()
   const article = screen.getByRole('link', { name: 'Article (opens the original)' }).closest('article')!
@@ -319,7 +407,7 @@ it('starts from the saved marks', () => {
     expect(button.querySelector('svg')).toBeInTheDocument()
   }
   expect(screen.getByRole('button', { name: 'Feedback on Article' }).nextElementSibling)
-    .toHaveTextContent('Rated good')
+    .toHaveTextContent('Rated: Good')
 })
 
 it("does not carry an item's marks into the next digest", () => {
@@ -454,7 +542,7 @@ it('saves rating and note together and returns focus to Feedback', async () => {
   expect(screen.queryByRole('group', { name: 'Feedback on Article' })).toBeNull()
   expect(button).toHaveFocus()
   expect(button).toHaveAttribute('aria-expanded', 'false')
-  expect(button.nextElementSibling).toHaveTextContent('Rated good')
+  expect(button.nextElementSibling).toHaveTextContent('Rated: Good')
   expect(screen.getByRole('status')).toHaveTextContent('Feedback saved.')
 })
 
@@ -484,7 +572,7 @@ it("shows the saved rating's own word", async () => {
   fireEvent.click(button)
   fireEvent.click(screen.getByRole('radio', { name: 'Poor' }))
   fireEvent.click(screen.getByRole('button', { name: 'Save feedback' }))
-  await waitFor(() => expect(button.nextElementSibling).toHaveTextContent('Rated poor'))
+  await waitFor(() => expect(button.nextElementSibling).toHaveTextContent('Rated: Poor'))
 })
 
 it('asks for a rating before saving', () => {

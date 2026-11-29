@@ -39,12 +39,14 @@ function errorMessage(error: unknown): string {
   return 'Could not connect to CatchUp.'
 }
 
-function SettingsSection({ number, title, children, headingRef }: {
-  number: number; title: string; children: ReactNode; headingRef?: Ref<HTMLHeadingElement>
+function SettingsSection({ number, level = 2, title, children, headingRef }: {
+  number?: number; level?: 2 | 3; title: string; children: ReactNode; headingRef?: Ref<HTMLHeadingElement>
 }) {
+  const Heading = level === 3 ? 'h3' : 'h2'
   return <section className="settings-section">
-    <h2 className="settings-title" ref={headingRef} tabIndex={headingRef ? -1 : undefined}><span className="step-num" aria-hidden="true">{number}</span>
-      <span className="sr-only">Step {number}: </span>{title}</h2>{children}
+    <Heading className="settings-title" ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
+      {number !== undefined && <><span className="step-num" aria-hidden="true">{number}</span>
+        <span className="sr-only">Step {number}: </span></>}{title}</Heading>{children}
   </section>
 }
 
@@ -95,15 +97,25 @@ export default function Settings() {
   const [xErrorOnToken, setXErrorOnToken] = useState(false)
   const [xMessage, setXMessage] = useState('')
   const [xDeleteConfirm, setXDeleteConfirm] = useState(false)
+  const [xRemoveConfirm, setXRemoveConfirm] = useState(false)
+  const [disconnectConfirm, setDisconnectConfirm] = useState<number | null>(null)
   const tokenRef = useRef<HTMLInputElement>(null)
+  const xTokenRef = useRef<HTMLInputElement>(null)
+  const xRemoveRef = useRef<HTMLButtonElement>(null)
+  const xRemoveCancelRef = useRef<HTMLButtonElement>(null)
+  const disconnectRef = useRef<HTMLButtonElement>(null)
+  const disconnectCancelRef = useRef<HTMLButtonElement>(null)
+  const disconnectReturn = useRef<number | null>(null)
   const xHeadingRef = useRef<HTMLHeadingElement>(null)
   const browserHeadingRef = useRef<HTMLHeadingElement>(null)
   const xDeleteRef = useRef<HTMLButtonElement>(null)
   const xCancelRef = useRef<HTMLButtonElement>(null)
-  const focusNext = useRef<'x' | 'browser' | 'delete' | 'cancel' | null>(null)
+  const focusNext = useRef<'x' | 'browser' | 'delete' | 'cancel' | 'token' | 'remove' | 'removeCancel' | 'disconnect' | 'disconnectCancel' | null>(null)
 
   useLayoutEffect(() => {
-    const targets = { x: xHeadingRef, browser: browserHeadingRef, delete: xDeleteRef, cancel: xCancelRef }
+    const targets = { x: xHeadingRef, browser: browserHeadingRef, delete: xDeleteRef, cancel: xCancelRef,
+      token: xTokenRef, remove: xRemoveRef, removeCancel: xRemoveCancelRef,
+      disconnect: disconnectRef, disconnectCancel: disconnectCancelRef }
     if (focusNext.current) {
       targets[focusNext.current].current?.focus()
       focusNext.current = null
@@ -194,6 +206,8 @@ export default function Settings() {
       setXLast4(null)
       setXToken('')
       setXMessage('X token removed.')
+      focusNext.current = 'token'
+      setXRemoveConfirm(false)
     } catch (err) { setXError(errorMessage(err)) }
   }
 
@@ -206,6 +220,7 @@ export default function Settings() {
       setXToken('')
       focusNext.current = 'x'
       setXDeleteConfirm(false)
+      setXRemoveConfirm(false)
       setXMessage(`Deleted ${removed.digest_items} X digest ${removed.digest_items === 1 ? 'item' : 'items'}, ` +
         `${removed.digests} ${removed.digests === 1 ? 'digest' : 'digests'}, and ` +
         `${removed.accounts} X ${removed.accounts === 1 ? 'account' : 'accounts'}.`)
@@ -246,6 +261,7 @@ export default function Settings() {
     try {
       await request<void>(`/settings/extension-tokens/${browser.id}`, { method: 'DELETE' })
       focusNext.current = 'browser'
+      setDisconnectConfirm(null)
       setBrowsers(previous => previous.filter(row => row.id !== browser.id))
       if (connectedBrowser?.id === browser.id) setConnectedBrowser(null)
       setBrowserMessage(`${browser.name} disconnected.`)
@@ -407,6 +423,10 @@ export default function Settings() {
   const keyDescription = [visibleLast4 ? 'key-saved' : null, 'key-hint',
     error && errorField === 'key' ? 'key-error' : null].filter(Boolean).join(' ')
 
+  const savesChoice = !key && baseUrl.trim() === savedBaseUrl && provider === savedProvider
+  const saveTiming = (immediate: boolean) => immediate
+    ? 'Saved as soon as you choose.' : 'Saved by the next successful test or by Save.'
+
   return <section className="page page-settings">
     <PageHead title="Settings" lede={last4
       ? 'Your model, digest language, YouTube options, browser extension, and X accounts.'
@@ -450,11 +470,12 @@ export default function Settings() {
         <div className="field"><label className="field-label" htmlFor="model">Model</label>
           <select className="input select" id="model" value={model}
             aria-invalid={errorField === 'model' || undefined}
-            aria-describedby={errorField === 'model' ? 'model-select-error' : undefined}
+            aria-describedby={`model-hint${errorField === 'model' ? ' model-select-error' : ''}`}
             onChange={event => chooseModel(event.target.value)} disabled={!models.length} required>
             {!model && <option value="">Test the connection to list models</option>}
             {models.map(id => <option key={id} value={id}>{id}</option>)}
           </select>
+          <p className="field-hint" id="model-hint">{saveTiming(savesChoice)}</p>
           {error && errorField === 'model' && <p className="field-error" id="model-select-error" role="alert">
             <Icon name="alert"/>{error}</p>}</div>
         <div className="field"><label className="field-label" htmlFor="reasoning">Reasoning</label>
@@ -464,7 +485,8 @@ export default function Settings() {
             <option value="low">Low</option>
             {provider === 'openai_compatible' && <option value="off">Off</option>}
           </select>
-          <p className="field-hint" id="reasoning-hint">Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful.</p>
+          <p className="field-hint" id="reasoning-hint">Less reasoning makes digests faster and cheaper. Summaries and topics may be less careful.{' '}
+            {saveTiming(savesChoice && !!savedModel)}</p>
         </div>
       </SettingsSection>
       <SettingsSection number={2} title="Digest">
@@ -525,11 +547,15 @@ export default function Settings() {
         <Switch label="Skip Shorts" checked={skipShorts} onChange={event => setSkipShorts(event.target.checked)}/>
       </SettingsSection>
       <div className="save-bar"><Button variant="primary" type="submit">Save</Button>
+        <p className="field-hint">Saves the Model provider, Digest, and YouTube settings.</p>
         <p className={`inline-msg ${message === 'Settings saved.' ? 'msg-ok' : 'msg-error'}`} role="status">
           {message && <Icon name={message === 'Settings saved.' ? 'check' : 'alert'}/>}{message}</p>
         {saveError && <p className="field-error" role="alert"><Icon name="alert"/>{saveError}</p>}</div>
     </form>}
-    {!loading && <SettingsSection number={4} title="Browser extension">
+    {!loading && <section className="settings-optional">
+      <h2>Optional connections</h2>
+      <p>These act as soon as you use them. Save does not include them.</p>
+    <SettingsSection level={3} title="Browser extension">
       <form onSubmit={event => void connectBrowser(event)}>
         <div className="field"><label className="field-label" htmlFor="browser-name">Browser name</label>
           <input className="input" id="browser-name" value={browserName} maxLength={60} required
@@ -548,22 +574,32 @@ export default function Settings() {
       <p role="status" aria-label="Copy result">{copyMessage}</p>
       {browserError && <p role="alert" className="field-error">{browserError}</p>}
       <p role="status">{browserMessage}</p>
-      <h3 className="section-label" ref={browserHeadingRef} tabIndex={-1}>Connected browsers</h3>
-      <ul>{browsers.map(browser => <li key={browser.id}>
-        <strong>{browser.name}</strong>{' '}<span>Connected <time dateTime={browser.created_at}>
-          {shortDateTime(browser.created_at)}</time></span>{' '}<span>Last used:{' '}
-          {browser.last_used_at ? <time dateTime={browser.last_used_at}>
-            {shortDateTime(browser.last_used_at)}</time> : 'Never'}</span>{' '}
-        <Button type="button" variant="ghost" aria-label={`Disconnect ${browser.name}`}
-          onClick={() => void disconnectBrowser(browser)}>Disconnect</Button>
-      </li>)}</ul>
-    </SettingsSection>}
-    {!loading && <SettingsSection number={5} title="X accounts" headingRef={xHeadingRef}>
+      <h4 className="section-label" ref={browserHeadingRef} tabIndex={-1}>Connected browsers</h4>
+      {browsers.length ? <ul className="browser-list">{browsers.map(browser => <li key={browser.id}>
+        {disconnectConfirm === browser.id ? <div role="group" aria-label="Confirm disconnection">
+          <p>Disconnect {browser.name}? The extension stops working until you connect it again.</p>
+          <div className="actions">
+            <Button type="button" variant="danger-solid" onClick={() => void disconnectBrowser(browser)}>Disconnect</Button>
+            <Button type="button" variant="ghost" ref={disconnectCancelRef}
+              onClick={() => { focusNext.current = 'disconnect'; setDisconnectConfirm(null) }}>Cancel</Button>
+          </div>
+        </div> : <>
+          <strong>{browser.name}</strong>
+          <p className="field-hint">Connected <time dateTime={browser.created_at}>{shortDateTime(browser.created_at)}</time>
+            {' · '}{browser.last_used_at ? <>last used <time dateTime={browser.last_used_at}>
+              {shortDateTime(browser.last_used_at)}</time></> : 'never used'}</p>
+          <Button type="button" variant="ghost" aria-label={`Disconnect ${browser.name}`}
+            ref={disconnectReturn.current === browser.id ? disconnectRef : undefined}
+            onClick={() => { disconnectReturn.current = browser.id; focusNext.current = 'disconnectCancel'; setDisconnectConfirm(browser.id) }}>Disconnect</Button>
+        </>}
+      </li>)}</ul> : <p>No browser connected yet.</p>}
+    </SettingsSection>
+    <SettingsSection level={3} title="X accounts" headingRef={xHeadingRef}>
       <form onSubmit={event => void saveX(event)}>
         <div className="field"><label className="field-label" htmlFor="x-token">X API token</label>
           {xLast4 && <p className="key-saved" id="x-token-saved"><Icon name="check"/>
             Saved token ending in <code>{xLast4}</code></p>}
-          <input className="input" id="x-token" type="password" value={xToken}
+          <input className="input" id="x-token" ref={xTokenRef} type="password" value={xToken}
             autoComplete="new-password" aria-invalid={xError && xErrorOnToken ? true : undefined}
             aria-describedby={[xLast4 ? 'x-token-saved' : null, 'x-token-note',
               xError && xErrorOnToken ? 'x-token-error' : null].filter(Boolean).join(' ')}
@@ -574,12 +610,21 @@ export default function Settings() {
         </div>
         <div className="field-row">
           <Button type="submit">Save X token</Button>
-          <Button type="button" onClick={() => void testX()}>Test X token</Button>
-          <Button type="button" variant="ghost" onClick={() => void removeX()}>Remove X token</Button>
+          {(xToken || xLast4) && <Button type="button" onClick={() => void testX()}>Test X token</Button>}
+          {xLast4 && !xRemoveConfirm && <Button type="button" variant="ghost" ref={xRemoveRef}
+            onClick={() => { focusNext.current = 'removeCancel'; setXRemoveConfirm(true) }}>Remove X token</Button>}
         </div>
       </form>
-      <p className="note"><Icon name="info"/><span>X API reads are billed to your X developer account. You can set a{' '}
-        <a href="https://github.com/Zhuoang2/catchup#x-accounts">spending limit in the X console</a>.</span></p>
+      {xRemoveConfirm && <div role="group" aria-label="Confirm X token removal">
+        <p>Remove the X token? X accounts are not checked until you save a token again.</p>
+        <div className="actions">
+          <Button type="button" variant="danger-solid" onClick={() => void removeX()}>Remove X token</Button>
+          <Button type="button" variant="ghost" ref={xRemoveCancelRef}
+            onClick={() => { focusNext.current = 'remove'; setXRemoveConfirm(false) }}>Cancel</Button>
+        </div>
+      </div>}
+      <p className="note"><Icon name="info"/><span>X API reads are billed to your X developer account, and you can set a spending limit in the X console. See{' '}
+        <a href="https://github.com/Zhuoang2/catchup#x-accounts">how to set a spending limit</a>.</span></p>
       {xDeleteConfirm ? <div role="group" aria-label="Confirm X data deletion">
         <p>Delete all X data? This removes your X token, followed X accounts, and their items in saved digests.
           {' '}Pages saved from X with the extension stay.</p>
@@ -592,6 +637,6 @@ export default function Settings() {
         onClick={() => { setXError(''); setXErrorOnToken(false); setXMessage(''); focusNext.current = 'cancel'; setXDeleteConfirm(true) }}>Delete all X data</Button>}
       {xError && <p className="field-error" id="x-token-error" role="alert"><Icon name="alert"/>{xError}</p>}
       <p className="inline-msg msg-ok" role="status">{xMessage && <Icon name="check"/>}{xMessage}</p>
-    </SettingsSection>}
+    </SettingsSection></section>}
   </section>
 }

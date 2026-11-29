@@ -3,6 +3,12 @@ import { readFileSync } from 'node:fs'
 
 const css = readFileSync('src/styles/tokens.css', 'utf8')
 
+it('keeps buttons in settings sections as wide as their labels', () => {
+  const layout = readFileSync('src/styles/layout.css', 'utf8')
+  expect(layoutRules(layout).some(rule => splitSelectors(rule.selector).includes('.settings-section > .btn')
+    && /justify-self:\s*start/.test(rule.body))).toBe(true)
+})
+
 it('takes empty app status regions out of layout without hiding them', () => {
   const components = readFileSync('src/styles/components.css', 'utf8')
   const rule = components.match(/\.app \[role="status"\]:empty\s*\{([^}]+)\}/)?.[1] ?? ''
@@ -176,6 +182,104 @@ it('spans and separates the Home run bar with one-row ready controls at all widt
 })
 
 type LayoutRule = { selector: string; body: string; container: string | null }
+
+it('lets the phone rules for source status and time win', () => {
+  const rules = layoutRules(readFileSync('src/styles/layout.css', 'utf8'))
+    .filter(rule => rule.container === '@container (max-width: 640px)')
+  expect(rules.find(rule => rule.selector === '.source-row .source-status')?.body).toMatch(/justify-content:\s*flex-start/)
+  expect(rules.find(rule => rule.selector === '.source-row .source-time')?.body).toMatch(/text-align:\s*left/)
+})
+
+it('keeps status chips out of small caps', () => {
+  const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+  for (const rule of rules.filter(rule => /font-variant-caps:\s*all-small-caps/.test(rule.body))) {
+    expect(splitSelectors(rule.selector)).not.toContain('.chip')
+  }
+})
+
+it('keeps a source row\'s Delete neutral until hovered or focused', () => {
+  const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+  const body = (selector: string) => rules.find(rule => rule.selector === selector)?.body
+  expect(body('.source-row .btn-danger')).toMatch(/color:\s*var\(--muted\)\s*!important/)
+  expect(body('.source-row .btn-danger:not(:disabled):not([aria-disabled="true"]):hover')).toMatch(/color:\s*var\(--error\)\s*!important/)
+  expect(body('.source-row .btn-danger:focus-visible')).toMatch(/color:\s*var\(--error\)\s*!important/)
+})
+
+it('shows a row\'s kind as quiet text', () => {
+  const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+  const badge = rules.find(rule => rule.selector === '.source-title .badge-kind')?.body
+  expect(badge).toMatch(/font-variant-caps:\s*normal/)
+  expect(badge).toMatch(/background:\s*none/)
+  expect(rules.find(rule => rule.selector === '.source-title .badge-kind .icon')?.body).toMatch(/display:\s*none/)
+})
+
+it('gives Latest the compact masthead when it shows a digest', () => {
+  const rules = layoutRules(readFileSync('src/styles/layout.css', 'utf8'))
+  for (const [part, declaration] of [['.app-header', /flex-direction:\s*row/], ['.masthead-line', /display:\s*none/]] as const) {
+    const rule = rules.find(rule => splitSelectors(rule.selector).includes(`.app[data-screen="latest"]:has(.page-digest) ${part}`))
+    expect(rule?.body).toMatch(declaration)
+    expect(splitSelectors(rule!.selector)).toContain(`.app[data-screen="digest"] ${part}`)
+  }
+})
+
+it('tightens the space around the run bar on Latest', () => {
+  const layout = layoutRules(readFileSync('src/styles/layout.css', 'utf8'))
+  const main = layout.find(rule => rule.container === null
+    && splitSelectors(rule.selector).includes('.app[data-screen="latest"]:has(.page-digest) .app-main'))
+  expect(main?.body).toMatch(/padding-top:\s*1\.1rem/)
+  expect(layout.filter(rule => rule.container === null
+    && splitSelectors(rule.selector).some(selector => selector.endsWith('.app-main'))).map(rule => rule.selector))
+    .toEqual(['.app-main', '.app[data-screen="latest"]:has(.page-digest) .app-main'])
+  const components = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+  expect(components.find(rule => rule.selector === '.run-bar')?.body).toMatch(/padding-bottom:\s*\.8rem/)
+})
+
+it('keeps the optional connections on the settings grid', () => {
+  const rules = layoutRules(readFileSync('src/styles/layout.css', 'utf8')).filter(rule => rule.container === null)
+  const wrapper = rules.find(rule => rule.selector === '.page-settings > .settings-optional')?.body
+  expect(wrapper).toMatch(/grid-column:\s*1\s*\/\s*-1/)
+  expect(wrapper).toMatch(/display:\s*grid/)
+  expect(wrapper).toMatch(/grid-template-columns:\s*subgrid/)
+  const heading = rules.find(rule => {
+    const selectors = splitSelectors(rule.selector)
+    return selectors.includes('.settings-optional > h2') && selectors.includes('.settings-optional > p')
+  })
+  expect(heading?.body).toMatch(/grid-column:\s*1\s*\/\s*-1/)
+})
+
+it('shows item action buttons with a border at rest, and Feedback pressed while open', () => {
+  const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+  expect(rules.find(rule => rule.selector === '.item-actions .btn-ghost')?.body)
+    .toMatch(/border:\s*1px solid var\(--border\)/)
+  expect(rules.find(rule => rule.selector === '.item-actions .btn[aria-expanded="true"]')?.body)
+    .toMatch(/border-color:\s*var\(--border-strong\)/)
+  expect(rules.find(rule => rule.selector === '.item-actions .btn[aria-expanded="true"]')?.body)
+    .toMatch(/background:\s*var\(--hover\)/)
+})
+
+it('shows index counts', () => {
+  const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+    .filter(rule => splitSelectors(rule.selector).includes('.toc-count'))
+  expect(rules.some(rule => /display:\s*none/.test(rule.body))).toBe(false)
+})
+
+it('places the hidden-items line under the items', () => {
+  const rule = layoutRules(readFileSync('src/styles/layout.css', 'utf8'))
+    .find(rule => rule.selector === '.topic > .topic-more' && rule.container === null)
+  expect(rule?.body).toMatch(/grid-column:\s*4\s*\/\s*-1/)
+})
+
+it('gives Creator updates the topic-title face', () => {
+  const rule = layoutRules(readFileSync('src/styles/components.css', 'utf8'))
+    .find(rule => rule.selector === '.creator > .creator-title')
+  expect(rule?.body).toMatch(/font:\s*600 1.45rem\/1.3 var\(--font-heading\)/)
+})
+
+it('lets native controls follow the theme', () => {
+  const rules = layoutRules(readFileSync('src/styles/base.css', 'utf8'))
+  expect(rules.find(rule => rule.selector === 'html')?.body).toMatch(/color-scheme:\s*light dark/)
+  expect(rules.find(rule => rule.selector === '.app')?.body).toMatch(/accent-color:\s*var\(--accent\)/)
+})
 
 it('does not let the pressed style override a busy control', () => {
   const rules = layoutRules(readFileSync('src/styles/components.css', 'utf8'))

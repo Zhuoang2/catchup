@@ -1,0 +1,121 @@
+[
+ {
+  "name": "p2-latest-1440",
+  "path": "/",
+  "width": 1440,
+  "css": [
+   "p2.css"
+  ],
+  "js": [
+   "digest.js"
+  ]
+ },
+ {
+  "name": "p2-latest-1440-viewport",
+  "path": "/",
+  "width": 1440,
+  "full": false,
+  "css": [
+   "p2.css"
+  ],
+  "js": [
+   "digest.js"
+  ]
+ },
+ {
+  "name": "p2-latest-1440-scrolled",
+  "path": "/",
+  "width": 1440,
+  "full": false,
+  "css": [
+   "p2.css"
+  ],
+  "js": [
+   "digest.js"
+  ],
+  "script": "window.scrollTo(0, 1300)",
+  "afterScript": 600
+ },
+ {
+  "name": "p2-latest-390-viewport",
+  "path": "/",
+  "width": 390,
+  "mobile": true,
+  "full": false,
+  "css": [
+   "p2.css"
+  ],
+  "js": [
+   "digest.js"
+  ]
+ },
+ {
+  "name": "p2-latest-390",
+  "path": "/",
+  "width": 390,
+  "mobile": true,
+  "css": [
+   "p2.css"
+  ],
+  "js": [
+   "digest.js"
+  ]
+ },
+ {
+  "name": "p2-sources-1440",
+  "path": "/sources",
+  "width": 1440,
+  "css": [
+   "p2.css"
+  ],
+  "js": [
+   "sources.js"
+  ]
+ },
+ {
+  "name": "p2-sources-390",
+  "path": "/sources",
+  "width": 390,
+  "mobile": true,
+  "css": [
+   "p2.css"
+  ],
+  "js": [
+   "sources.js"
+  ]
+ },
+ {
+  "name": "p2-settings-1440",
+  "path": "/settings",
+  "width": 1440,
+  "css": [
+   "p2.css"
+  ],
+  "js": [
+   "settings.js"
+  ]
+ },
+ {
+  "name": "p2-settings-connections-1440",
+  "path": "/settings#tab=connections",
+  "width": 1440,
+  "css": [
+   "p2.css"
+  ],
+  "js": [
+   "settings.js"
+  ]
+ },
+ {
+  "name": "p2-settings-390",
+  "path": "/settings",
+  "width": 390,
+  "mobile": true,
+  "css": [
+   "p2.css"
+  ],
+  "js": [
+   "settings.js"
+  ]
+ }
+]

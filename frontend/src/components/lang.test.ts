@@ -1,5 +1,13 @@
 import { expect, it, vi } from 'vitest'
-import { digestLang } from './lang'
+import { digestLang, textLang } from './lang'
+
+it.each([
+  ['旧城更新里的步行街实验', 'zh'], ['城市与设计', 'zh'], ['AI 工具与网页开发', 'zh'],
+  ['Rust 2.0 发布', undefined], ['AB 中文', undefined], ['東京の地下鉄', undefined],
+  ['Field Notes', undefined], ['', undefined],
+])('textLang marks text that is mostly Han characters, without kana, as Chinese: %s', (text, expected) => {
+  expect(textLang(text!)).toBe(expected)
+})
 
 it.each([
   ['en', 'en'], ['zh-Hans', 'zh-Hans'], ['original', undefined], [null, undefined],

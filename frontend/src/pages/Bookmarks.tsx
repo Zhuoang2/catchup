@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { request } from '../api/client'
 import { ItemActions, ItemContent, type DigestItem, type Marks } from '../components/DigestArticle'
 import { shortDate } from '../components/format'
+import { Icon } from '../components/Icon'
 import { digestLang } from '../components/lang'
 import { PageHead, buttonClass } from '../components/ui'
 import { useDocumentTitle } from '../components/useDocumentTitle'
@@ -37,13 +38,14 @@ export default function Bookmarks() {
     setEntries(previous => previous.map(entry => entry.id === marks.id ? { ...entry, ...marks } : entry))
   }
   return <section className="page page-bookmarks">
-    <PageHead title="Bookmarks" lede="Items you bookmarked, newest first. They stay when their source is deleted.">
-      <p className="back-link"><Link to="/digests">← All digests</Link></p>
+    <PageHead title="Bookmarks" lede="Items you bookmarked, most recently bookmarked first. They stay when their source is deleted.">
+      <p className="back-link"><Link to="/digests">← History</Link></p>
     </PageHead>
     <p className="sr-only" role="status">{message}</p>
     {loading && <p>Loading bookmarks…</p>}
     {error && <p role="alert">{error}</p>}
     {!loading && !error && !entries.length && <div className="empty-state">
+      <Icon name="bookmark" className="icon icon-empty"/>
       <h2>No bookmarks yet</h2>
       <p>Bookmark an item in a digest to keep it here.</p>
       <Link to="/" className={buttonClass('primary')}>Open the latest digest</Link>

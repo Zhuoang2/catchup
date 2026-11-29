@@ -21,6 +21,7 @@
 .topic, .creator, .settings-section { grid-column: 1 / -1 !important; display: grid; grid-template-columns: subgrid; column-gap: var(--gutter); border-top: 3px solid var(--fg); padding-top: .9rem; }
 .topic > .topic-title, .topic > .topic-overview, .creator > .creator-title, .creator > .creator-lede { grid-column: 1 / span 3; }
 .topic > .items { grid-column: 4 / -1; grid-row: 1 / span 3; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); column-gap: var(--gutter); row-gap: 1.25rem; align-content: start; }
+.topic > .topic-more { grid-column: 4 / -1; }
 .items > .item { grid-column: 1 / -1; }
 .items > .item + .item { border-top: 1px solid var(--border); padding-top: 1rem; }
 @container (width > 1100px) {
@@ -37,6 +38,9 @@
 .page > .rail { grid-column: 9 / -1; grid-row: 2 / span 20; border-left: 1px solid var(--border); padding-left: var(--gutter); }
 .page-settings > .settings-form { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: 1.75rem; }
 .settings-section { row-gap: 1rem; }
+.page-settings > .settings-optional { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: 1.25rem; }
+.settings-optional > h2, .settings-optional > p { grid-column: 1 / -1; }
+.settings-section > .btn { justify-self: start; }
 .settings-section > .settings-title { grid-column: 1 / span 3; grid-row: 1; align-self: start; }
 .settings-section > :not(.settings-title) { grid-column: 4 / span 6; }
 .settings-section > .note { grid-column: 10 / -1; grid-row: 1 / span 2; align-self: start; padding-left: .75rem; border-left: 1px solid var(--border); }
@@ -48,10 +52,11 @@
   position: sticky; bottom: 0; z-index: 1; background: var(--bg);
   /* Paint the background across the whole row so text in other columns does not show beside the bar. */
   box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
-.app[data-screen="digest"] .app-header { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; padding-top: .7rem; gap: .5rem 1.5rem; }
-.app[data-screen="digest"] .brand { font-size: 1.9rem; }
-.app[data-screen="digest"] .masthead-line { display: none; }
-.app[data-screen="digest"] .app-header::after { margin-top: 0; }
+.app[data-screen="digest"] .app-header, .app[data-screen="latest"]:has(.page-digest) .app-header { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; padding-top: .7rem; gap: .5rem 1.5rem; }
+.app[data-screen="digest"] .brand, .app[data-screen="latest"]:has(.page-digest) .brand { font-size: 1.9rem; }
+.app[data-screen="digest"] .masthead-line, .app[data-screen="latest"]:has(.page-digest) .masthead-line { display: none; }
+.app[data-screen="digest"] .app-header::after, .app[data-screen="latest"]:has(.page-digest) .app-header::after { margin-top: 0; }
+.app[data-screen="latest"]:has(.page-digest) .app-main { padding-top: 1.1rem; }
 @container (max-width: 900px) {
   .page-frame { --margin: 1rem; }
   .app .app-header { padding-top: .6rem; gap: .25rem; }
@@ -61,7 +66,7 @@
   .app .app-nav .nav-link { padding: .35rem .45rem; }
   .page { grid-template-columns: minmax(0, 1fr); }
   .page > *, .page > .page-head, .topic, .creator, .page-digest .toc { grid-column: 1 / -1 !important; }
-  .topic, .creator, .settings-form, .settings-section { grid-template-columns: minmax(0, 1fr) !important; }
+  .topic, .creator, .settings-form, .settings-optional, .settings-section { grid-template-columns: minmax(0, 1fr) !important; }
   .settings-section > *, .save-bar { grid-column: 1 / -1 !important; grid-row: auto !important; }
   .settings-section > .note, .settings-section > .risk { border-left: 0; padding-left: 0; }
   .page > .rail { grid-row: auto; border-left: 0; padding-left: 0; border-top: 1px solid var(--border); padding-top: 1rem; }
@@ -73,8 +78,8 @@
   .stepper { flex-direction: column; gap: .35rem; }
   .step + .step::before { display: none; }
   .source-row { grid-template-columns: auto 1fr; }
-  .source-status { justify-content: flex-start; grid-column: 2; }
-  .source-time { text-align: left; }
+  .source-row .source-status { justify-content: flex-start; grid-column: 2; }
+  .source-row .source-time { text-align: left; }
   .source-row .btn { grid-column: 2; justify-self: start; padding-left: 0; }
   .input-row { flex-direction: column; }
   .history-link { grid-template-columns: auto 1fr; }

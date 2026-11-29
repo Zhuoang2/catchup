@@ -54,6 +54,262 @@ const digest = {
   }] }],
 }
 
+const check = (source_id: number, source_title: string, status = 'failed', error: string | null = 'offline',
+  possible_gap = false, rate_limited = false) =>
+  ({ source_id, source_title, status, error, possible_gap, rate_limited, http_status: rate_limited ? 429 : null })
+
+it('names the new digest in the run result without a source count', async () => {
+  const { container } = mockPage({ latest: { ...digest, id: 13 }, run: {
+    ...run, status: 'succeeded', digest_id: 13, digest_item_count: 16, digest_update_count: 2,
+    source_checks: fineChecks, prompt_tokens: 1200, completion_tokens: 300,
+  } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  expect(bar.querySelector('.result-meta')?.textContent)
+    .toBe('Digest No. 13 is ready · 16 items (14 summarized, 2 in Creator updates) · Tokens: 1,200 in / 300 out')
+  expect(bar.querySelector('.check-list')).toBeNull()
+  expect(within(bar).queryByText('Needs attention')).toBeNull()
+  expect(runStatus().textContent).toBe('Digest ready: 16 items (14 summarized, 2 in Creator updates)')
+  await expectAccessible(container)
+})
+
+it('says that none of the sources could be checked when every check failed', async () => {
+  const error = 'The source host could not be resolved.'
+  const { container } = mockPage({ latest: digest, run: {
+    ...run, status: 'no_new_content', prompt_tokens: 0, completion_tokens: 0,
+    source_checks: [check(1, 'Alpha', 'failed', error), check(2, 'Beta', 'failed', error), check(3, 'Gamma', 'failed', error)],
+  } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  expect(bar.querySelector('.result-meta')?.textContent)
+    .toBe('No new content · None of your 3 sources could be checked · Tokens: 0 in / 0 out')
+  expect(bar.querySelectorAll('.check-row')).toHaveLength(1)
+  expect(bar.querySelector('.check-title')).toHaveTextContent('Alpha, Beta, Gamma')
+  expect(within(bar).getAllByText(error)).toHaveLength(1)
+  expect(runStatus().textContent).toBe('No new content. None of your 3 sources could be checked.')
+  expect(screen.getByRole('heading', { name: 'Technology' })).toBeInTheDocument()
+  await expectAccessible(container)
+})
+
+it('says "Your source could not be checked" for a single failed source', async () => {
+  mockPage({ latest: digest, run: { ...run, status: 'no_new_content',
+    prompt_tokens: 0, completion_tokens: 0, source_checks: [check(1, 'Alpha')] } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  expect(bar.querySelector('.result-meta')?.textContent)
+    .toBe('No new content · Your source could not be checked · Tokens: 0 in / 0 out')
+})
+
+it('keeps the usual no-new-content line when some checks succeeded', async () => {
+  mockPage({ latest: digest, run: { ...run, status: 'no_new_content',
+    prompt_tokens: 0, completion_tokens: 0, source_checks: [
+      check(1, 'Alpha'), check(2, 'Beta', 'no_new_items', null),
+    ] } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  expect(bar.querySelector('.result-meta')?.textContent)
+    .toBe('No new content · Nothing new since your last digest · Tokens: 0 in / 0 out')
+  expect(runStatus().textContent).toBe('No new content · 1 source needs attention')
+})
+
+it.each([false, true])('groups sources that failed with the same error and explains a possible gap (rate limited: %s)', async rateLimited => {
+  const checks = [check(1, 'A', 'failed', 'E1'), check(2, 'B', 'failed', 'E1'),
+    check(3, 'C', 'failed', 'E2'), check(4, 'D', 'new_items', null, true)]
+  if (rateLimited) checks.push(check(5, 'E', 'failed', 'E3', false, true), check(6, 'F', 'failed', 'E3', false, true))
+  const { container } = mockPage({ latest: digest, run: { ...run, status: 'succeeded', digest_id: 4,
+    digest_item_count: 5, digest_update_count: 0, source_checks: checks } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  const rows = Array.from(bar.querySelectorAll('.check-row'))
+  expect(rows.map(row => row.querySelector('.check-title')?.textContent))
+    .toEqual(rateLimited ? ['A, B', 'C', 'D', 'E', 'F'] : ['A, B', 'C', 'D'])
+  expect(within(rows[0] as HTMLElement).getAllByText('E1')).toHaveLength(1)
+  expect(rows[0]).toHaveTextContent('Failed')
+  expect(rows[1]).toHaveTextContent('E2')
+  expect(rows[2]).toHaveTextContent('Possible gap')
+  expect(rows[2]).toHaveTextContent('Older items may have dropped off the feed between checks.')
+  expect(within(bar).queryByRole('link', { name: 'Check the X token in Settings' })).toBeNull()
+  if (rateLimited) {
+    for (const row of rows.slice(3)) {
+      expect(row).toHaveTextContent('Rate limited · try later')
+      expect(row).not.toHaveTextContent('E3')
+    }
+  }
+  expect(runStatus().textContent).toBe(`Digest ready: 5 items · ${rateLimited ? 6 : 4} sources need attention`)
+  await expectAccessible(container)
+})
+
+it('links a failed X account to Settings', async () => {
+  const { container } = mockPage({ latest: digest, sources: [{ id: 5, kind: 'x' }, { id: 6, kind: 'feed' }],
+    run: { ...run, status: 'no_new_content', source_checks: [
+      check(5, '@devrel', 'failed', 'X token needed'), check(6, 'Blog', 'failed', 'X token needed'),
+    ] } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  expect(bar.querySelectorAll('.check-row')).toHaveLength(1)
+  expect(bar.querySelector('.check-title')).toHaveTextContent('@devrel, Blog')
+  const row = bar.querySelector<HTMLElement>('.check-row')!
+  expect(row).toHaveTextContent('Failed')
+  expect(within(row).getAllByText('X token needed')).toHaveLength(1)
+  expect(within(bar).getAllByRole('link', { name: 'Check the X token in Settings' })).toHaveLength(1)
+  expect(within(bar).getByRole('link', { name: 'Check the X token in Settings' })).toHaveAttribute('href', '/settings')
+  await expectAccessible(container)
+})
+
+it('does not send a rate-limited X account to Settings', async () => {
+  const { container } = mockPage({ latest: digest, sources: [{ id: 5, kind: 'x' }, { id: 6, kind: 'x' }],
+    run: { ...run, status: 'no_new_content', prompt_tokens: 0, completion_tokens: 0, source_checks: [
+      check(5, '@devrel', 'failed', 'X is rate limiting requests.', false, true),
+      check(6, '@writer', 'failed', 'X token needed'),
+    ] } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  const rows = Array.from(bar.querySelectorAll<HTMLElement>('.check-row'))
+  expect(rows.map(row => row.querySelector('.check-title')?.textContent)).toEqual(['@devrel', '@writer'])
+  expect(rows[0]).toHaveTextContent('Rate limited · try later')
+  expect(rows[0]).not.toHaveTextContent('X is rate limiting requests.')
+  expect(within(rows[0]).queryByRole('link', { name: 'Check the X token in Settings' })).toBeNull()
+  expect(within(rows[1]).getByRole('link', { name: 'Check the X token in Settings' })).toHaveAttribute('href', '/settings')
+  await expectAccessible(container)
+})
+
+it("keeps the disclosure's list to each source's outcome", async () => {
+  const { container } = mockPage({ latest: digest, sources: [{ id: 5, kind: 'x' }, { id: 2, kind: 'feed' }],
+    run: { ...run, source_checks: [
+      check(5, '@devrel', 'failed', 'X token needed'), check(2, 'Blog', 'new_items', null, true),
+    ] } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  const attention = within(bar).getByText('Needs attention').nextElementSibling as HTMLElement
+  expect(within(attention).getAllByRole('link', { name: 'Check the X token in Settings' })).toHaveLength(1)
+  const gap = within(attention).getByText('Older items may have dropped off the feed between checks.')
+  expect(gap).toHaveClass('check-note')
+  expect(gap).not.toHaveClass('check-error')
+  const details = bar.querySelector('details')!
+  expect(details).toHaveTextContent('Failed')
+  expect(details).toHaveTextContent('X token needed')
+  expect(details).toHaveTextContent('New items')
+  expect(details).toHaveTextContent('Possible gap')
+  expect(within(details).queryByRole('link', { name: 'Check the X token in Settings' })).toBeNull()
+  expect(details).not.toHaveTextContent('Older items may have dropped off the feed between checks.')
+  await expectAccessible(container)
+})
+
+it('counts one source that needs attention after a saved digest', async () => {
+  const { container } = mockPage({ latest: digest, run: { ...run, status: 'succeeded',
+    digest_id: 4, digest_item_count: 5, digest_update_count: 0, source_checks: [
+      check(1, 'A', 'failed', 'E1'), check(2, 'B', 'new_items', null), check(3, 'C', 'no_new_items', null),
+    ] } })
+  await screen.findByRole('region', { name: 'Digest run' })
+  expect(runStatus().textContent).toBe('Digest ready: 5 items · 1 source needs attention')
+  await expectAccessible(container)
+})
+
+it('shows no source list before the first check', async () => {
+  const { container } = mockPage({ latest: digest, run: { ...run, status: 'queued', source_checks: [] } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  expect(bar.querySelector('details')).toBeNull()
+  expect(within(bar).queryByText('Needs attention')).toBeNull()
+  await expectAccessible(container)
+})
+
+it('keeps the usual no-new-content line when a run has no source checks', async () => {
+  const { container } = mockPage({ latest: digest, run: { ...run, status: 'no_new_content',
+    source_checks: [], prompt_tokens: 0, completion_tokens: 0 } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  expect(bar.querySelector('.result-meta')?.textContent)
+    .toBe('No new content · Nothing new since your last digest · Tokens: 0 in / 0 out')
+  expect(runStatus().textContent).toBe('No new content')
+  await expectAccessible(container)
+})
+
+it('does not group failed sources without an error', async () => {
+  const { container } = mockPage({ latest: digest, run: { ...run, status: 'no_new_content', source_checks: [
+    check(1, 'A', 'failed', null), check(2, 'B', 'failed', null), check(3, 'C', 'no_new_items', null),
+  ] } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  expect(Array.from(bar.querySelectorAll('.check-row .check-title')).map(title => title.textContent)).toEqual(['A', 'B'])
+  await expectAccessible(container)
+})
+
+it('links only a failed X account to Settings', async () => {
+  const { container } = mockPage({ latest: digest, sources: [{ id: 5, kind: 'x' }],
+    run: { ...run, status: 'succeeded', digest_id: 4, digest_item_count: 2, digest_update_count: 0,
+      source_checks: [check(5, '@devrel', 'new_items', null, true)] } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  expect(bar.querySelector('.check-row .check-title')).toHaveTextContent('@devrel')
+  expect(within(bar).queryByRole('link', { name: 'Check the X token in Settings' })).toBeNull()
+  await expectAccessible(container)
+})
+
+it.each([true, false])('lists only the sources that need attention during a run, with every source behind a disclosure (gap: %s)', async gap => {
+  const checks = [check(1, 'A', 'new_items', null), check(2, 'B', 'no_new_items', null)]
+  if (gap) checks.push(check(3, 'C', 'no_new_items', null, true))
+  const { container } = mockPage({ latest: digest, run: { ...run, source_checks: checks } })
+  const bar = await screen.findByRole('region', { name: 'Digest run' })
+  const details = bar.querySelector('details')!
+  expect(details).toBeInTheDocument()
+  expect(details).not.toHaveAttribute('open')
+  expect(details.querySelector('summary')).toHaveTextContent(`Show every source (${gap ? 3 : 2})`)
+  expect(Array.from(details.querySelectorAll('.check-title')).map(title => title.textContent))
+    .toEqual(gap ? ['A', 'B', 'C'] : ['A', 'B'])
+  expect(details).toHaveTextContent('New items')
+  expect(details).toHaveTextContent('No new items')
+  if (gap) {
+    const label = within(bar).getByText('Needs attention')
+    expect(Array.from(label.nextElementSibling!.querySelectorAll('.check-title')).map(title => title.textContent)).toEqual(['C'])
+  } else expect(within(bar).queryByText('Needs attention')).toBeNull()
+  await expectAccessible(container)
+})
+
+it('marks Chinese source names in the run\'s checks', async () => {
+  const { container } = mockPage({ latest: digest, run: { ...run, status: 'no_new_content',
+    source_checks: [check(1, '城市与设计')] } })
+  expect(await screen.findByText('城市与设计')).toHaveAttribute('lang', 'zh')
+  await expectAccessible(container)
+})
+
+it('uses normal-size actions in the run bar', async () => {
+  const shown = mockPage({ latest: digest })
+  expect(await screen.findByRole('button', { name: 'Generate digest' })).not.toHaveClass('btn-lg')
+  shown.unmount()
+  mockPage()
+  expect(await screen.findByRole('button', { name: 'Generate digest' })).toHaveClass('btn-lg')
+})
+
+it('titles the first run "Set up CatchUp" with one guidance block', async () => {
+  const { container } = mockPage({ ready: false })
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Set up CatchUp')
+  expect(container.querySelector('.lede')).toHaveTextContent('CatchUp checks the sources you follow and summarizes what is new with your own AI model.')
+  expect(screen.queryByText('Set up your model first.')).toBeNull()
+  const rail = within(container.querySelector('.rail') as HTMLElement)
+  expect(rail.getByRole('heading', { name: 'Getting started' })).toBeInTheDocument()
+  expect(rail.getByRole('link', { name: 'Set up your model' })).toHaveAttribute('href', '/settings')
+  expect(rail.getByRole('link', { name: 'Add a few sources' })).toHaveAttribute('href', '/sources')
+  await expectAccessible(container)
+})
+
+it('titles the no-sources state and marks the model step done', async () => {
+  const { container } = mockPage({ sources: [] })
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Add your first sources')
+  expect(container.querySelector('.lede')).toHaveTextContent('Add a blog, podcast, channel, or profile you follow. Each digest then covers what is new since the previous one.')
+  const rail = within(container.querySelector('.rail') as HTMLElement)
+  expect(rail.getByRole('heading', { name: 'Getting started' })).toBeInTheDocument()
+  expect(rail.queryByRole('heading', { name: 'Your sources' })).toBeNull()
+  const step = container.querySelector('.rail-steps li')!
+  expect(step).toHaveTextContent('Set up your model (done)')
+  expect(step.querySelector('a')).toBeNull()
+  expect(rail.getByRole('link', { name: 'Add a few sources' })).toHaveAttribute('href', '/sources')
+  await expectAccessible(container)
+})
+
+it('words the ready lede without a last digest', async () => {
+  const ready = mockPage()
+  expect(await screen.findByText('Check your 3 sources and summarize what is new.')).toBeInTheDocument()
+  ready.unmount()
+  fetchMock.mockImplementation(async (path: string) => {
+    if (path === '/api/settings/model') return respond({ key_set: true })
+    if (path === '/api/sources') throw Error('Sources unavailable')
+    if (path === '/api/digests/latest' || path === '/api/digest-runs/active') return respond(null)
+    throw Error(path)
+  })
+  const unknown = render(<MemoryRouter><Home/></MemoryRouter>)
+  expect(await screen.findByText('Check your sources and summarize what is new.')).toBeInTheDocument()
+  await expectAccessible(unknown.container)
+})
+
 it('labels a deferred X check without listing it under Needs attention', async () => {
   const xCheck = { source_id: 4, source_title: 'Writer', status: 'deferred', possible_gap: false,
     error: null, rate_limited: false, http_status: null }
@@ -119,7 +375,7 @@ it('counts Bilibili uploaders only when there are some', async () => {
 
 it('keeps saved pages out of visible source counts but allows capture-only runs', async () => {
   const { container } = mockPage({ sources: [sources[0], captures] })
-  expect(await screen.findByText('Check your 1 source and summarize everything new since your last digest.'))
+  expect(await screen.findByText('Check your 1 source and summarize what is new.'))
     .toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Your sources' }).closest('section')).toHaveTextContent('1')
   expect(screen.getByRole('button', { name: 'Generate digest' })).toBeEnabled()
@@ -256,6 +512,7 @@ it.each([
   const { container } = mockPage({ ready, sources: [...list], latest: digest })
   expect(await screen.findByRole('heading', { name: 'Technology' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: primary })).toHaveClass('btn-primary')
+  expect(screen.getByRole('link', { name: primary })).not.toHaveClass('btn-lg')
   expect(container.querySelectorAll('.btn-primary')).toHaveLength(1)
   expect(screen.getByRole('button', { name: 'Generate digest' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Generate digest' })).toHaveAccessibleDescription(reason)
@@ -323,8 +580,8 @@ it.each([
   const region = await screen.findByRole('region', { name: 'Digest run' })
   if (latest) expect(screen.getByRole('heading', { name: 'Technology' })).toBeInTheDocument()
   if (status === 'succeeded') {
-    expect(region).toHaveTextContent('Your digest is ready')
-    expect(region.querySelector('.result-meta')).toHaveTextContent('3 sources')
+    expect(region).toHaveTextContent(latest ? 'Digest No. 4 is ready' : 'Your digest is ready')
+    expect(region.querySelector('.result-meta')).not.toHaveTextContent('3 sources')
   }
   if (status === 'no_new_content') expect(region).toHaveTextContent('No new content')
   if (status === 'failed') {
@@ -357,16 +614,18 @@ it.each([
 it.each([
   ['needs attention', attentionChecks],
   ['all fine', fineChecks],
-])('keeps all three checks under Sources during a %s collecting run', async (_variant, checks) => {
+])('keeps all three checks under Sources during a %s collecting run', async (variant, checks) => {
   const { container } = mockPage({ run: { ...run, status: 'collecting', source_checks: checks } })
   await screen.findByRole('progressbar', { name: 'Sources checked: 3 of 3' })
   const card = screen.getByRole('region', { name: 'Digest run' })
-  expect(within(card).getByRole('heading', { name: 'Sources', level: 2 })).toBeInTheDocument()
-  expect(card.querySelectorAll('.check-list li')).toHaveLength(3)
-  expect(within(card).getByText('News')).toBeInTheDocument()
-  expect(within(card).getByText('Blog')).toBeInTheDocument()
-  expect(within(card).getByText('Docs')).toBeInTheDocument()
-  expect(within(card).queryByText('Needs attention', { exact: true })).toBeNull()
+  const details = card.querySelector('details')!
+  expect(details.querySelector('summary')).toHaveTextContent('Show every source (3)')
+  expect(details.querySelectorAll('.check-list li')).toHaveLength(3)
+  expect(within(details).getByText('News')).toBeInTheDocument()
+  expect(within(details).getByText('Blog')).toBeInTheDocument()
+  expect(within(details).getByText('Docs')).toBeInTheDocument()
+  if (variant === 'needs attention') expect(within(card).getByRole('heading', { name: 'Needs attention', level: 2 })).toBeInTheDocument()
+  else expect(within(card).queryByText('Needs attention', { exact: true })).toBeNull()
   await expectAccessible(container)
 })
 
@@ -376,14 +635,15 @@ it('keeps every checked source under a compact Sources label while collecting', 
   } })
   await screen.findByRole('progressbar', { name: 'Sources checked: 3 of 3' })
   const bar = screen.getByRole('region', { name: 'Digest run' })
-  const label = within(bar).getByText('Sources', { exact: true })
+  const label = within(bar).getByText('Needs attention', { exact: true })
   expect(label.tagName).toBe('P')
   expect(label).toHaveClass('section-label')
-  expect(bar.querySelectorAll('.check-list li')).toHaveLength(3)
-  expect(within(bar).getByText('News')).toBeInTheDocument()
-  expect(within(bar).getByText('Blog')).toBeInTheDocument()
-  expect(within(bar).getByText('Docs')).toBeInTheDocument()
-  expect(within(bar).queryByText('Needs attention', { exact: true })).toBeNull()
+  const details = bar.querySelector('details')!
+  expect(details.querySelector('summary')).toHaveTextContent('Show every source (3)')
+  expect(details.querySelectorAll('.check-list li')).toHaveLength(3)
+  expect(within(details).getByText('News')).toBeInTheDocument()
+  expect(within(details).getByText('Blog')).toBeInTheDocument()
+  expect(within(details).getByText('Docs')).toBeInTheDocument()
   await expectAccessible(container)
 })
 
@@ -421,7 +681,7 @@ it('shows a saved result, held notes and checks without a new primary action', a
     waiting_count: 2, deferred_count: 3, prompt_tokens: 10, completion_tokens: 5,
   } })
   const bar = await screen.findByRole('region', { name: 'Digest run' })
-  expect(bar).toHaveTextContent('2 items (1 summarized, 1 in Creator updates) · 3 sources · Tokens: 10 in / 5 out')
+  expect(bar).toHaveTextContent('Digest No. 4 is ready · 2 items (1 summarized, 1 in Creator updates) · Tokens: 10 in / 5 out')
   expect(bar).toHaveTextContent('2 items waiting for transcripts or captions')
   expect(bar).toHaveTextContent('3 videos deferred to the next run')
   expect(bar).toHaveTextContent('News')
@@ -497,7 +757,7 @@ it.each([
   expect(fetchMock).toHaveBeenCalledWith('/api/digests/9', undefined)
   expect(fetchMock.mock.calls.some(([path]) => path === '/api/digests')).toBe(false)
   expect(runStatus()).toBe(status)
-  expect(status.textContent).toBe('Digest ready: 2 items (1 summarized, 1 in Creator updates)')
+  expect(status.textContent).toBe('Digest ready: 2 items (1 summarized, 1 in Creator updates) · 2 sources need attention')
   if (latest) expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Manage sources' }))
   expect(focus).not.toHaveBeenCalled()
   focus.mockRestore()
@@ -608,8 +868,8 @@ it.each([
   const { container } = render(<MemoryRouter><Home/></MemoryRouter>)
   expect(await screen.findByText('Loading the new digest…')).toBeInTheDocument()
   const card = screen.getByRole('region', { name: 'Digest run' })
-  expect(within(card).getByRole('heading', { name: 'Your digest is ready' })).toBeInTheDocument()
-  expect(card).toHaveTextContent('16 items (14 summarized, 2 in Creator updates) · 3 sources')
+  expect(within(card).getByRole('heading', { name: 'Digest No. 8 is ready' })).toBeInTheDocument()
+  expect(card).toHaveTextContent('16 items (14 summarized, 2 in Creator updates) · Tokens')
   expect(card).toHaveTextContent('Tokens: 15 in / 4 out')
   expect(card).toHaveTextContent('2 items waiting for transcripts or captions')
   expect(card).toHaveTextContent('1 video deferred to the next run')
@@ -1055,7 +1315,7 @@ it.each([['existing sources', sources], ['no sources (fresh install)', []]])(
   expect(screen.queryByRole('heading', { name: 'Last digest' })).toBeNull()
   expect(screen.queryByRole('heading', { name: 'Your sources' })).toBeNull()
   expect(container.querySelector('.hero-last')).toBeNull()
-  expect(screen.queryByRole('link', { name: 'Add sources' })).not.toHaveClass('btn-primary')
+  expect(screen.queryByRole('link', { name: 'Add sources' })).toBeNull()
   await expectAccessible(container)
 })
 
@@ -1099,10 +1359,11 @@ it.each(['collecting', 'summarizing'])('shows %s progress and named source outco
   expect(await screen.findByRole('progressbar', {
     name: status === 'collecting' ? 'Sources checked: 2 of 3' : 'Items summarized: 5 of 12',
   })).toBeInTheDocument()
-  expect(screen.getByText('News').closest('li')).toHaveTextContent('Failed')
-  expect(screen.getByText('Blog').closest('li')).toHaveTextContent('Possible gap')
-  expect(screen.getByText('Failed')).toHaveClass('chip-error')
-  expect(screen.getByText('Possible gap')).toHaveClass('chip-warn')
+  const attention = within(screen.getByRole('heading', { name: 'Needs attention' }).nextElementSibling as HTMLElement)
+  expect(attention.getByText('News').closest('li')).toHaveTextContent('Failed')
+  expect(attention.getByText('Blog').closest('li')).toHaveTextContent('Possible gap')
+  expect(attention.getByText('Failed')).toHaveClass('chip-error')
+  expect(attention.getByText('Possible gap')).toHaveClass('chip-warn')
   expect(screen.getByRole('heading', { name: 'Your sources' }).closest('section'))
     .toHaveTextContent('1 podcast · 1 YouTube · 1 website')
   if (status === 'collecting') expect(runStatus()).toHaveTextContent('Checking sources, 2 of 3')
@@ -1137,7 +1398,7 @@ it('shows no primary action after a no-new-content run, with rate limit and held
   } })
   expect(await screen.findByRole('heading', { name: 'No new content' })).toBeInTheDocument()
   expect(container.querySelector('.result-none .result-head .icon-result')).toBeInTheDocument()
-  expect(container.querySelector('.result-none .result-meta')).toHaveTextContent('Nothing new')
+  expect(container.querySelector('.result-none .result-meta')).toHaveTextContent('Your source could not be checked')
   expect(container.querySelectorAll('.btn-primary')).toHaveLength(0)
   expect(screen.getByText('Rate limited · try later')).toBeInTheDocument()
   expect(runStatus()).toHaveTextContent('No new content')
@@ -1236,11 +1497,11 @@ it.each([
   await screen.findByRole('progressbar')
   const statusRegion = runStatus()
   await advancePoll()
-  expect(runStatus().textContent).toBe(`Digest ready: ${text}`)
+  expect(runStatus().textContent).toBe(`Digest ready: ${text} · 2 sources need attention`)
   expect(await screen.findByRole('heading', { name: 'Technology' })).toBeInTheDocument()
   expect(runStatus()).toBe(statusRegion)
   expect(container.querySelector('.run-bar .result-meta')?.textContent)
-    .toContain(`${text} · 3 sources`)
+    .toContain(`Digest No. 8 is ready · ${text} · Tokens`)
 })
 
 it('keeps an active run visible when the latest digest fails to load', async () => {
@@ -1294,7 +1555,7 @@ it('does not invent source counts when the source list cannot be read', async ()
   })
   const { container } = render(<MemoryRouter><Home/></MemoryRouter>)
   expect(await screen.findByRole('alert')).toHaveTextContent('Sources unavailable')
-  expect(screen.getByText('Check your sources and summarize everything new since your last digest.'))
+  expect(screen.getByText('Check your sources and summarize what is new.'))
     .toBeInTheDocument()
   expect(screen.queryByText(/Check your 0 sources/)).toBeNull()
   expect(screen.queryByText(/Add sources before generating a digest/)).toBeNull()

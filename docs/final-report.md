@@ -2,168 +2,264 @@
 
 Zhuoang Tao · CS146S Autumn 2026 · 2026-12-10
 
-*"#68" means issue or pull request 68 in <https://github.com/Zhuoang2/catchup>. A date in parentheses after an event points to that day's entry in the AI usage log (`docs/process/ai-usage-log.md`); "D-023" is an entry in the decision log (`docs/process/decision-log.md`). Numbers were measured on commit [[REFRESH: short hash of the frozen commit on main, 2026-12-03 or later]] unless a date says otherwise.*
+**Repository:** <https://github.com/Zhuoang2/catchup> · **Board:** <https://github.com/users/Zhuoang2/projects/1> · **Release:** [[REFRESH: v1.0.0 release URL, or "v0.2.0 (2026-11-15); version 1.0.0 is set on main (PR #109)"]]
 
-## 1. Business Context & Requirements Brief
+*"#68" means issue or pull request 68 in the repository. A date in parentheses points to that day's entry in the AI usage log (`docs/process/ai-usage-log.md`); "D-023" is an entry in the decision log (`docs/process/decision-log.md`). Numbers were measured on `main` at commit 384e22b (2026-11-29, the last feature merge) unless a date says otherwise.*
 
-CatchUp started from one complaint: keeping up with many blogs, podcasts, and channels means checking each one, and the volume hides what deserves attention. This section states the problem and the October targets, then shows how the requirements reached the user and the coding agents, and how they changed.
+This report has two parts. Part 1 is the business context and requirements report: who CatchUp is for, what it must do, how it is built, and how the codebase was set up so that coding agents could build it. Part 2 is the reflection on working with those agents.
 
-### Problem, users, and needs
+# Part 1. Business Context and Requirements
 
-- **Problem.** Checking sources one by one takes time, and people who check less often miss updates (proposal, 2026-10-01).
-- **Users.** Students, developers, and people following industry news or podcasts, who can run a local app with their own model key.
-- **Needs.** Add a source by pasting an address, with a preview; collect everything new since the last digest, nothing missed or repeated; summarize articles, transcripts, and captions by topic, with links to the originals; use the user's own model account; keep past digests; bookmark, like, and give feedback (#8).
-- **Constraints.** Open source and self-hosted (D-011: course staff confirmed "Locally deployed is completely fine"); manual runs; public sources and accessible transcripts first.
+## 1. Who CatchUp is for
 
-### Success criteria (set in the technical specification, 2026-10-15)
+**Problem.** People keep up with a topic through many blogs, podcasts, video channels, and social accounts. Checking each one takes time, the volume hides what deserves attention, and people who check less often miss updates (proposal, 2026-10-01).
+
+**Target users.** Students, developers, and people who follow industry news or podcasts, who are comfortable running a local app and have, or are willing to get, their own key for a language-model provider.
+
+**Context of use.** A student follows a dozen technical blogs, two podcasts, a YouTube channel, and a few accounts on Bluesky and X. Once or twice a week they open CatchUp on their own computer and click **Generate**. CatchUp checks every source, collects what was published since the last digest, summarizes each item with the student's own model key, groups the summaries into topics, and saves the digest. The student reads the topics, opens the originals that matter, and bookmarks a few for later. Nothing is sent anywhere except to the sources and to the model provider the student chose.
+
+**Constraints.**
+
+- Open source and self-hosted. There is no hosted service and no account (D-011; course staff confirmed that "Locally deployed is completely fine").
+- Runs are manual. There is no schedule and no push delivery.
+- Public sources and accessible transcripts first. A source type is added only after its terms of service are read (D-013, D-025, D-038).
+
+## 2. Goals and success criteria
+
+The success criteria were set in the technical specification (2026-10-15).
 
 | Goal | Target | Measured |
 |---|---|---|
-| Nothing missed or repeated | 100% of new items in exactly one digest | [[REFRESH: #14 real-source test: items in the sources vs items in digests, duplicates; plus the automated tests (140-item run, failed run, retries)]] |
-| Fast catch-up | a week of 10+ sources in under 2 minutes | [[REFRESH: #14 run time for a week of the user's sources, with source and item counts, model, Reasoning and Linked pages settings]] |
-| Faithful summaries | at least 90% of sampled summaries faithful | [[REFRESH: #10 faithful share, sample size, judge model, the user's spot-check agreement]] |
-| Affordable | under 2,000 tokens per summarized item | [[REFRESH: #14 run token totals ÷ summarized items]] |
-| Easy to start | clean Docker install in under 15 minutes | [[REFRESH: clean-install time on the release image; #13 passed on 2026-11-13 to 11-14 but recorded no time — re-time it or say "not timed"]] |
+| Nothing missed or repeated | 100% of new items in exactly one digest | [[REFRESH: #14 result: items in the sources vs items in digests, duplicates on the second run]]; automated tests cover a 140-item run, a failed run that loses nothing, and retries |
+| Fast catch-up | a week of 10+ sources in under 2 minutes | [[REFRESH: #14 first-run time, with source and item counts, model, Reasoning and Linked pages settings]] |
+| Faithful summaries | at least 90% of sampled summaries faithful | [[REFRESH: #10: Good / sampled items from the #14 Feedback ratings, compared with the originals by me]] |
+| Affordable | under 2,000 tokens per summarized item | [[REFRESH: #14 tokens in + out ÷ summarized items]] |
+| Easy to start | clean Docker install in under 15 minutes | not timed: a helper agent installed CatchUp from the README alone on a clean system on 2026-11-13 to 11-14 (#13) but did not record the time |
 
-### How the requirements reached the user and the agents
+## 3. Requirements
 
-With one person and two coding agents, communicating context meant writing it once in a form all three read:
+The requirements live in OpenSpec (`openspec/specs/`) as numbered rules with example scenarios: 11 capabilities, 133 requirements, and 548 scenarios on the frozen commit, up from 8 capabilities and 68 requirements in the technical specification.
+
+| Capability | What it requires (summary) |
+|---|---|
+| Source management | paste an address and preview what CatchUp found before saving; flag duplicates and unsupported pages; list and delete sources with their last check |
+| Content collection | collect everything published since the last digest, nothing missed or repeated; record failed checks separately from checks that find nothing |
+| Transcripts | summarize podcasts only from published transcripts, and YouTube only from captions the user opted into; wait up to 7 days for a transcript |
+| X accounts, Bilibili uploaders | follow X through the X API with the user's own token; follow Bilibili only through an RSSHub the user runs |
+| Digest generation | summarize each item with its linked pages and up to three images, rate its importance, group into topics, save an unchangeable snapshot |
+| Digest history | keep every digest; bookmarks, likes, and feedback on items |
+| Model settings | the user's own provider (OpenAI-compatible or Anthropic), key stored encrypted, Reasoning setting |
+| Browser extension | save the page the user is viewing, or follow its site, with a token from Settings |
+| User interface, local deployment | six screens, keyboard and screen-reader support (WCAG 2.1 AA as the target); one Docker image that answers only the user's own computer |
+
+An example of a requirement reaching an agent: the scenario "Run fails before saving" (digest generation) became task 5.3 in its change and the test `test_save_failure_rolls_back_snapshot_and_delivery`.
+
+**Out of scope.** Automatic scheduling and push delivery, change detection on existing pages, content behind a login (except a page the user saves with the extension), speech-to-text for audio, and Firefox or Safari extensions (D-024).
+
+## 4. How the requirements reached the agents, and how they changed
+
+I worked alone with two coding agents, so communicating context meant writing it once, in a form that all three of us read:
 
 1. **One instruction file.** `AGENTS.md` (`CLAUDE.md` links to it, D-002) gives Claude Code and Factory Droid the same scope, decisions, commands, and rules, including what never to touch.
-2. **Requirements as specifications.** OpenSpec holds numbered rules with example scenarios ([[REFRESH: capabilities, requirements, and scenarios in `openspec/specs/`]]). Each change is a folder with research, two proposals for larger features, a design, spec changes, and `tasks.md`.
-3. **Tasks that name their tests.** Each task names the test that proves it; since D-016 (2026-10-07) also the seam to test, and plans list the deliberate code breaks (mutations) that must make it fail. The scenario "Run fails before saving" became task 5.3 and `test_save_failure_rolls_back_snapshot_and_delivery`.
-4. **Fixed reviews and gates.** Every Droid run gets a bug review and an independent spec review (D-016); findings are sorted and fix rounds limited (D-023); work stops for the user only at plan approval and merge approval (D-035).
-5. **A written trail.** [[REFRESH: counts of decisions, requirement changes (dated and "before 2026-10-01"), and dated AI usage log entries]] record why things changed.
+2. **Requirements as specifications.** Each change is an OpenSpec folder with research, two proposals for larger features, a design, spec changes, and `tasks.md`.
+3. **Tasks that name their tests.** Since D-016 (2026-10-07), each task also names the seam to test, and plans list the deliberate code breaks (mutations) that must make that test fail.
+4. **Fixed reviews and gates.** Every Droid run gets a bug review and an independent spec review (D-016); findings are sorted and fix rounds are limited (D-023); work stops for me only at plan approval and merge approval (D-035).
+5. **A written trail.** 47 decisions, 66 requirement changes (62 dated, 4 from before 2026-10-01), and 205 dated AI usage log entries record why things changed.
 
 ![From the user's words to merged code](../assets/final/context-pipeline.png)
-**Figure 1.** [[REFRESH: render `assets/final/context-pipeline.html` to `assets/final/context-pipeline.png`]] How one change moves from the user's words to merged code. The user is asked only at the two approvals; a review sends confirmed defects back to Droid.
+**Figure 1.** How one change moves from my words to merged code. I am asked only at the two approvals; a review sends confirmed defects back to Droid.
 
-**Requirements that changed.** "What is new" was made concrete with a run-by-run table when the user asked (2026-10-02); it decided the data model, and in the same review the user rejected a 50-item cap and asked for a "top N" option (#9), which became "Items to show": each summary also rates its item from 1 to 5, and a digest can show only its most important items (D-046). Real digests had many one-item topics, so grouping now asks for fewer, broader topics (#32, D-043). The user asked for deep or shallow reading of linked pages (2026-10-19), which became the Linked pages setting (D-042), with a Deep level (D-044).
+**Requirements that changed.** "What is new" was made concrete with a run-by-run table when I asked for it (2026-10-02); that table decided the data model. In the same review I rejected a 50-item cap and asked for a "top N" option (#9), which became "Items to show": each summary also rates its item from 1 to 5, and a digest can show only its most important items (D-046). Real digests had many one-item topics, so grouping now asks for fewer, broader topics (#32, D-043). I asked for deep or shallow reading of linked pages (2026-10-19), which became the Linked pages setting (D-042), with a Deep level (D-044). Reddit was supported through its feeds until Reddit ended them on 2026-11-13.
 
-### How the instructions changed: six real prompts
+**How the instructions changed: six real prompts.**
 
 | | Prompt or instruction | What changed, and why |
 |---|---|---|
-| P1 | First Droid hand-off, verbatim: "Implement ONLY task group 1 … If a task is blocked or the plan looks wrong, stop and report" (2026-10-02) | One task group instead of the whole plan, plus a required end-of-run report, "so the review can check claims instead of trusting them". "Stop and report" stayed; Droid later stopped twice on self-contradictory plans instead of improvising (2026-10-06). |
-| P2 | "completing each task test-first with the tdd skill: write the task's verification items as failing tests and watch them fail" (2026-10-15; rule D-016, 2026-10-07) | A review had found lost tests and unreproduced fixes; now the test exists before the code. |
-| P3 | Before: plans checked with a simulated model only. After: "One short real run per change against the real provider and real sources is necessary" (2026-10-03), a rule in `AGENTS.md` since 2026-10-21 | 147 simulated-model tests passed, but the first real run left 4 of 11 summaries empty: DeepSeek's "thinking" mode, on by default, used up the length limit. Eight weeks later this became the Reasoning setting (#4, D-041). |
-| P4 | The user: "one patch is patching another patch" (2026-10-21, translated). After: "This is the last Droid round for this change: change only what group 10 names" (2026-10-21) | A review of about 75 fix-round items led to stop rules (D-023): classify findings, one fix round by default, and a fresh helper agent checks each task list first. |
-| P5 | To the documentation agent: "Do not invent anything. If a claim cannot be checked, leave it out or flag it … Re-derive numbers yourself" (2026-11-04) | Reviews still caught a misquoted decision in the alpha document, so this report keeps a fact-check list and two independent reviews. |
-| P6 | "Check all my current Claude Code conversations. Which steps do you think I should automate?" (2026-11-19, translated) | Helper agents counted go-aheads the user repeated, such as "commit the plan, then start Droid" (17 times); they became `AGENTS.md`'s Shipping section (D-035). |
+| P1 | First Droid hand-off: "Implement ONLY task group 1 … If a task is blocked or the plan looks wrong, stop and report" (2026-10-02) | One task group instead of the whole plan, and a required end-of-run report, "so the review can check claims instead of trusting them". Droid later stopped twice on self-contradictory plans instead of improvising (2026-10-06). |
+| P2 | "completing each task test-first with the tdd skill: write the task's verification items as failing tests and watch them fail" (2026-10-15; rule D-016, 2026-10-07) | A review had found lost tests and fixes nobody had reproduced; now the test exists before the code. |
+| P3 | Lesson after the first real run: "One short real run per change against the real provider and real sources is necessary" (2026-10-03) | 147 tests with a simulated model passed, but the first real run left 4 of 11 summaries empty: DeepSeek's "thinking" mode, on by default, used up the length limit. A live check became required for every change (`AGENTS.md`, 2026-10-21), but with a local stand-in model; the real-provider run never became a rule (see Part 2). |
+| P4 | Mine: "one patch is patching another patch" (2026-10-21, translated). Then: "This is the last Droid round for this change: change only what group 10 names" (2026-10-21) | A review of about 75 fix-round items led to stop rules (D-023): classify findings, one fix round by default, and a fresh helper agent checks each task list first. |
+| P5 | To the documentation agent: "Do not invent anything. If a claim cannot be checked, leave it out or flag it … Re-derive numbers yourself" (2026-11-04) | Reviews still caught a misquoted decision in the alpha document, so this report kept a fact-check step and an independent review. |
+| P6 | "Check all my current Claude Code conversations. Which steps do you think I should automate?" (2026-11-19, translated) | Helper agents counted go-aheads I kept repeating, such as "commit the plan, then start Droid" (17 times); they became the Shipping section of `AGENTS.md` (D-035). |
 
-## 2. System design and functionality
+## 5. What CatchUp does
 
-CatchUp is one program on the user's computer: a web app, a background run that collects and summarizes, and a database that keeps every digest. This section shows how the parts fit and which decisions shaped them.
+| Feature | Status at the freeze | Notes |
+|---|---|---|
+| Model settings: OpenAI-compatible or Anthropic, Reasoning (Provider default, Low, Off) | done | key encrypted, shown by its last four characters |
+| Sources: site and blog feeds, Bluesky, Mastodon, podcasts, YouTube, X, Bilibili via RSSHub | done | YouTube captions are opt-in because YouTube's terms do not allow automated access |
+| Digest run with live progress, topics, Latest, History | done | screens reworked after a design and accessibility review (#11, D-047) |
+| Linked pages and author replies (Off, Shallow, Normal, Deep) | done | Deep reads twice Normal's links and limits (D-044) |
+| Images from source sites, with captions | done | never shown from addresses on the local network (D-033) |
+| Browser extension (Chrome, Edge) | done | installed by hand, not from a store |
+| Bookmarks, likes, and feedback (#8) | done | recorded only; never sent to the model (D-045) |
+| Items to show: the N most important (#9) | done | rated in the summary call; "Show all" shows the rest (D-046) |
+
+![Latest with the newest digest](../assets/final/screen-latest.png)
+**Figure 2.** Latest with the newest digest: the Generate bar, the digest's date and counts, a note that only the 10 most important of the 15 items in topics are shown, the index of topics, and the first topic with its items' Bookmark, Like, and Feedback buttons.
+
+![Latest during a run](../assets/final/screen-run.png)
+**Figure 3.** Latest during a run: the stages, a source that needs attention with a link to the setting that fixes it, and the newest digest below.
+
+<div class="pair"><img src="../assets/final/screen-sources.png" alt="Sources"><img src="../assets/final/screen-settings.png" alt="Settings"></div>
+
+**Figure 4.** Sources (left): paste an address, preview what CatchUp found, and see each source's kind and last check. Settings (right): the user's own model provider and key.
+
+All screenshots show invented sources (`.example` hosts), summarized by a local stand-in model, in a 1440 × 900 window (`openspec/changes/archive/2026-11-28-polish-main-screens/demo/`).
+
+## 6. Final architecture, and what changed since the proposal
 
 ![CatchUp architecture](../assets/final/catchup-architecture.png)
-**Figure 2.** [[REFRESH: render `assets/final/catchup-architecture.html` to `assets/final/catchup-architecture.png` and check that it matches the frozen commit]] The numbers match the steps below.
+**Figure 5.** The system on the frozen commit. The numbers match the steps below.
 
-**Architecture.** One FastAPI process serves the JSON API and the built React app and stores everything in SQLite. It runs from source or as one Docker image and answers only requests addressed to the user's own computer; there are no accounts. The installable web app has six screens: Latest, Sources, History, Bookmarks, a digest view, and Settings. A Chrome and Edge extension follows the current site or saves the current page for the next digest, with a token from Settings.
+**Architecture.** One FastAPI process serves the JSON API and the built React app and stores everything in SQLite. It runs from source or as one Docker image and answers only requests addressed to the user's own computer; there are no accounts. The web app has six screens (Latest, Sources, History, Bookmarks, a digest view, and Settings) and installs as a PWA. A Chrome and Edge extension follows the current site or saves the current page for the next digest, with a token from Settings.
 
 **A digest run.**
 
 1. **Generate.** A background thread runs the digest, one run at a time, while the page shows the stages and each source's result.
-2. **Collect and gather context.** Each source is checked: site, blog, Bluesky, and Mastodon feeds; podcasts with published transcripts; YouTube channels (captions only on opt-in); X accounts through the X API with the user's own token; Bilibili through the user's own RSSHub; and pages saved with the extension. For website items the run also reads linked pages and the author's replies, at the level chosen in Settings (Off, Shallow, Normal, or Deep). Requests to sources and pages go through `safe_fetch`: public addresses only, checked again at connection time, robots.txt for context pages, size and time limits, and spacing per host (opt-in YouTube captions use their own library, with spacing only).
-3. **Summarize and group (model).** Each item is summarized from its text, transcript, or captions, with up to three images from its page, and rated from 1 to 5 for importance in the same call; the summaries are grouped into topics. The model client uses the OpenAI-compatible format (DeepSeek tested) or Anthropic's Messages API through the official SDK, with the user's key and a Reasoning setting (Provider default, Low, Off).
+2. **Collect and gather context.** Each source is checked: site, blog, Bluesky, and Mastodon feeds; podcasts with published transcripts; YouTube channels (captions only on opt-in); X accounts through the X API with the user's own token; Bilibili through the user's own RSSHub; and pages saved with the extension. For website items the run also reads linked pages and the author's replies, at the level chosen in Settings. Requests to sources and pages go through `safe_fetch`: public addresses only, checked again at connection time, robots.txt for context pages, size and time limits, and spacing per host (opt-in YouTube captions use their own library, with spacing only).
+3. **Summarize and group (model).** Each item is summarized from its text, transcript, or captions, with up to three images from its page, and rated from 1 to 5 in the same call; the summaries are then grouped into topics. The model client uses the OpenAI-compatible format (DeepSeek tested) or Anthropic's Messages API through the official SDK.
 4. **Save.** The digest is saved as an unchangeable snapshot, and its items are marked delivered in the same transaction, so a failed run loses nothing.
 
-**What works at the freeze.**
+**What changed since the proposal (2026-10-01) and the technical specification (2026-10-15).**
 
-| Feature | Status | Notes |
-|---|---|---|
-| Model settings (OpenAI-compatible, Anthropic, Reasoning) | [[REFRESH: status at the freeze]] | key stored encrypted, shown by its last four characters |
-| Sources: feeds, Bluesky, Mastodon, podcasts, YouTube, X, Bilibili via RSSHub | [[REFRESH: status at the freeze]] | Reddit ended its feeds on 2026-11-13; YouTube captions are opt-in because YouTube's terms do not allow automated access |
-| Digest run, topics, Latest, History | [[REFRESH: status at the freeze]] | screens reworked after a design and accessibility review (#11, D-047) |
-| Linked pages and author replies (Off, Shallow, Normal, Deep) | [[REFRESH: status at the freeze]] | Deep reads twice Normal's links and limits (D-044) |
-| Images from source sites, with captions | [[REFRESH: status at the freeze]] | never shown from addresses on the local network (D-033) |
-| Browser extension (Chrome, Edge) | [[REFRESH: status at the freeze]] | installed by hand |
-| Bookmarks, likes, and feedback (#8) | [[REFRESH: status at the freeze]] | recorded only; never sent to the model (D-045) |
-| Items to show: the N most important (#9) | [[REFRESH: status at the freeze]] | rated in the summary call; "Show all" shows the rest (D-046) |
+- **Deployment.** The proposal allowed "locally or on their own server"; it is now local only, from source or one Docker image (D-011), installable as a PWA rather than a desktop app (D-014).
+- **Sources.** The proposal named websites, blogs, podcasts, and videos. Bluesky and Mastodon were added through their feeds (2026-10-02), X through the X API with the user's own token (D-025), and Bilibili only through the user's own RSSHub (D-038). Reddit worked through its feeds until Reddit ended them.
+- **The browser extension**, a stretch feature in the proposal, was built for saving pages and following sites (D-024).
+- **Context.** Summaries now read linked pages and author replies, within per-item and per-run limits (D-020, D-036, D-042, D-044), and choose up to three images (D-021, D-040). The proposal had neither.
+- **Model providers.** The specification had one adapter (OpenAI-compatible, D-004). Anthropic was added through its official SDK rather than a compatibility layer (D-037), and the Reasoning setting came eight weeks after the first real run showed the problem (D-041).
+- **Main screen.** It changed from a Generate page to the latest digest with a compact run bar (D-017), in a hand-written CSS design system ported from a prototype (D-015).
+- **Security.** Two rules were added after reviews: refuse write requests sent from other websites (D-022), and connect only to addresses that passed the address check (D-027).
 
-![Latest with the newest digest](../assets/final/screen-latest.png)
-**Figure 3.** Latest with the newest digest: the Generate bar, the digest's date and counts, a note that only the 10 most important of the 15 items in topics are shown, the index of topics, and the first topic.
+## 7. Setting up the codebase for agents
 
-![Latest during a run](../assets/final/screen-run.png)
-**Figure 4.** Latest during a run: the stages, a source that needs attention with a link to the setting that fixes it, and the newest digest below.
+The repository was set up so that a coding agent starting with no memory could find the rules, the requirements, and the checks.
 
-Both screenshots show invented sources, summarized by a local stand-in model, at a 1440×900 window ([[REFRESH: retake Figures 3 and 4 at the frozen commit if a screen changed after #11 (384e22b), with `openspec/changes/archive/2026-11-28-polish-main-screens/demo/`]]).
-
-**Decisions that shaped the design.**
-
-- **Local only (D-011).** No accounts and no shared key; security means refusing changes sent from other websites (D-022) and never letting a followed page make CatchUp read the local network (D-027).
-- **Transcripts only, and terms first (D-013, D-025, D-038).** Audio and video are summarized only from transcripts or captions. A source type is added only after its terms are read: YouTube captions are opt-in, X uses the user's own paid token, Bilibili only the user's own RSSHub.
-- **Bounded context (D-020, D-036).** Linked pages improve summaries but slow runs, so they are limited per item and per run.
-- **A second provider through its official SDK (D-037)**, rather than a compatibility layer.
-
-## 3. AI tool integration
-
-AI tools did most of the building and much of the checking; the user decided what to build and approved each step. This section lists who did what in each of the five areas the course names. The prompt examples in Section 1 show how the instructions to these tools changed.
-
-| Tool | Role |
+| Piece | What it does |
 |---|---|
-| Codex | product discussion and the proposal (2026-10-01) |
-| Claude Code (Opus 5.5) | research, proposals, plans, reviews, live checks, logs; starts helper agents |
-| Factory Droid (GPT-6 Sol, later GPT-6.1 Sol) | implements most plans, test-first, in its own copy of the repository |
-| Helper agents (Claude Opus 5.5) | fresh-eyes plan checks, independent spec reviews, clean-install tests, document drafts and reviews |
+| `AGENTS.md` (`CLAUDE.md` links to it) | scope, accepted decisions, commands, the development workflow, review and fix-round rules (D-016, D-023), the Shipping section with both approval gates (D-035), and what never to touch (my own instance on port 8800, `docker prune`, force pushes) |
+| `openspec/` | 11 capability specs; one folder per change; 47 archived changes, 14 of them with a research document |
+| Skills | `tdd` and `diagnosing-bugs` in `.agents/skills/`, pinned in `skills-lock.json` and read by both agents; OpenSpec's own skills in `.factory/skills/` and `.claude/skills/` |
+| `.githooks/pre-commit` | blocks a commit whose added lines look like an API key, the instance secret, a private key, or an X token |
+| CI (`.github/workflows/ci.yml`) | backend, frontend, extension, and Docker jobs on every push and PR; `backend`, `frontend`, and `docker` are required before a merge (D-010, D-012) |
+| `scripts/docker-smoke.sh` | 12 checks on a built image: it starts, migrates, serves the app, keeps data across a restart, and leaves secrets and source code out |
+| Git worktrees | Droid works in its own worktree for each change; reviews run in a separate one |
+| `docs/process/` | decision log, requirement changes, AI usage log, one test report per change |
+| My Claude Code setup (outside the repository) | personal skills `/reppit-research`, `/reppit-proposal`, `/reppit-plan`, `/reppit-apply`, `/merge-change`; hooks that ask me before a PR merge, an archive, a force push, `--no-verify`, or discarding changes; and a hook that, after a conversation is compacted, tells Claude Code to re-read `AGENTS.md` and the resume notes |
+
+Two excerpts, as the agents read them:
+
+```text
+AGENTS.md, "Fix rounds and when to stop (D-023, decided 2026-10-21)":
+  - One Droid fix round by default. A second Droid round is only for (a) or (b)
+    items that affect behavior.
+  - When a round would edit code that an earlier round already patched,
+    re-derive that unit from its invariant instead of patching it again.
+  - The Docker smoke script (scripts/docker-smoke.sh) and the live check are
+    required for every change.
+
+.githooks/pre-commit:
+  # Block commits whose added lines look like real credentials.
+  ... grep -Eq 'sk-[A-Za-z0-9_-]{20,}|CATCHUP_SECRET_KEY=...|BEGIN [A-Z ]*PRIVATE KEY|...'
+  echo "pre-commit: staged changes look like they contain an API key or secret; commit blocked."
+```
+
+**AI tools across the lifecycle.**
 
 | Area | How AI was used | Evidence |
 |---|---|---|
-| Code generation and refactoring | Droid implements each approved `tasks.md` in a separate git worktree and commits per task group; Claude Code makes small fixes in its review commits, within the limits in `AGENTS.md`. Refactors: the context-fetch budget (2026-11-16) and the cleanup of fix-round layering (#60). | [[REFRESH: non-merge commits on main and their co-author trailers (the factory-droid bot and Claude)]] |
-| Automated testing | test-first with the `tdd` skill (D-016); tests use a simulated model and no network; reviews mutate the code on purpose to find tests that cannot fail | Section 4; test reports in `docs/process/` |
-| Code review and quality assurance | after every Droid run: Claude Code's `/code-review` for bugs, and a helper agent that checks the diff against the spec; before every Droid run: a fresh helper agent checks the task list for false assumptions (D-023) | a review caught a page that could make CatchUp send it the stored model key (2026-10-03); research for the extension found that any website could start a paid run (#59) |
-| UI/UX prototyping | five HTML prototype directions, a design brief, a design review, and the chosen direction C7 ported into a hand-written CSS design system (D-015, `redesign-ui-ux`); icon options rendered and compared at 16 px (D-039); for the final polish (#11, D-047), a helper agent reviewed screenshots and the running app (18 usability and 7 accessibility findings, each checked by Claude Code), and two proposals were prototyped as CSS and JavaScript injected into the running app and measured in the browser: the chosen one moved the newest digest's first topic from 562 to 441 px below the top of a 1440×900 window (target: 450 px) | `openspec/changes/archive/2026-10-14-redesign-ui-ux/prototypes/`; `openspec/changes/archive/2026-11-28-polish-main-screens/` (screenshots before, of both prototypes, and after) |
-| CI/CD and deployment | GitHub Actions run backend, frontend, extension, and Docker checks on every push and PR, and three are required before a merge (D-010, D-012); tagged releases publish a multi-architecture image to GHCR; `scripts/docker-smoke.sh` checks the image; a helper agent installed CatchUp from the README alone on a clean system (#13) | `.github/workflows/ci.yml`, `.github/workflows/release.yml`; [[REFRESH: latest release tag and date (v1.0.0 if approved on 2026-12-08)]] |
+| Code generation and refactoring | Droid implements each approved `tasks.md` in its own worktree and commits per task group; Claude Code makes small fixes in its review commits, within the limits in `AGENTS.md`. Refactors: the context-fetch budget (2026-11-16) and the cleanup of fix-round layering (#60) | 668 non-merge commits on `main`: 346 co-authored by the Factory Droid bot, 322 by Claude |
+| Automated testing | test-first with the `tdd` skill (D-016); tests use a simulated model and no network; reviews break the code on purpose to find tests that cannot fail | Section 8; test reports in `docs/process/` |
+| Code review and quality assurance | after every Droid run, Claude Code's `/code-review` for bugs and a helper agent that checks the diff against the spec; before every Droid run, a fresh helper agent checks the task list for false assumptions (D-023) | a review caught a page that could make CatchUp send it the stored model key (2026-10-03); research for the extension found that any website could start a paid run (#59) |
+| UI/UX prototyping | five HTML prototype directions, a design brief, and a design review; the chosen direction C7 was ported into a hand-written CSS design system (D-015); icon options compared at 16 px (D-039). For the final polish (#11, D-047), a helper agent reviewed the running app (18 usability and 7 accessibility findings, each checked by Claude Code), and two proposals were prototyped as CSS and JavaScript injected into the running app and measured: the chosen one moved the newest digest's first topic from 562 to 441 px below the top of a 1440 × 900 window (target 450 px) | `openspec/changes/archive/2026-10-14-redesign-ui-ux/`, `openspec/changes/archive/2026-11-28-polish-main-screens/` |
+| CI/CD and deployment | Droid wrote the CI and release workflows from approved plans; tagged releases publish a multi-architecture image to GHCR; a helper agent installed CatchUp from the README alone on a clean system (#13) | `.github/workflows/`; releases v0.1.0 (2026-10-04) and v0.2.0 (2026-11-15) |
 
-## 4. Testing and quality
+## 8. Testing and quality
 
-After the first real run (2026-10-03), a passing test suite was not taken as proof: the tests themselves were checked, and since 2026-10-21 every change has also had to pass the Docker smoke test and a live check. This section shows the layers, the method, and what the AI-assisted checks did and did not catch.
+After the first real run (2026-10-03), a passing test suite was not taken as proof: the tests themselves were checked, and since 2026-10-21 every change has also had to pass the Docker smoke test and a live check.
 
 | Layer | Tool | Tests | What it checks |
 |---|---|---|---|
-| Backend | pytest | [[REFRESH: `cd backend && uv run pytest` count on the frozen commit]] | API, collection, digest runs, model clients (simulated), fetch safety, migrations |
-| Web app | Vitest with axe accessibility scans | [[REFRESH: `cd frontend && npm test -- --run` count]] | screens, run progress, focus and announcements, contrast |
-| Extension | Vitest | [[REFRESH: `cd extension && npm test -- --run` count]] | page extraction, popup, connection |
-| Container | `scripts/docker-smoke.sh` | [[REFRESH: number of smoke checks]] | the built image starts, migrates, serves the app, keeps data on its volume across a restart, and leaves secrets and source code out |
+| Backend | pytest | 1,459 | API, collection, digest runs, model clients (simulated), fetch safety, migrations |
+| Web app | Vitest with axe accessibility scans | 472 in 16 files | screens, run progress, focus and announcements, contrast |
+| Extension | Vitest | 169 | page extraction, popup, connection |
+| Container | `scripts/docker-smoke.sh` | 12 checks | the image starts, migrates, serves the app, keeps data across a restart, leaves secrets out |
 | Live checks | browser and a local stand-in model | every change since 2026-10-21 | the feature works in the running app, on a fresh volume |
+| Real sources | my own sources and model key | [[REFRESH: #14 date and scope, e.g. "one day, N sources of M kinds"]] | Section 2 |
 
-- **Coverage.** Backend statement coverage: [[REFRESH: `uv run pytest --cov=catchup --cov-report=term` total on the frozen commit, with `frontend/dist` built first; add a row to `docs/process/coverage-summary.md`]]. Frontend and extension coverage are not measured: neither has a coverage tool, and adding one was left out of this release.
+- **Coverage.** Backend statement coverage is 97% (3,943 statements, 111 missed; measured on 2026-12-10 on the report branch, whose code equals 384e22b). Frontend and extension coverage are not measured: neither has a coverage tool, and adding one was left out of this release.
 - **Method.** Each task's test is written first and seen to fail. Each spec scenario is mapped to a test in the change's test report. Reviews then break the code on purpose (mutation testing) and check that the named test fails.
-- **Real sources and summary quality.** [[REFRESH: #14 result in one or two sentences, naming source kinds only]] [[REFRESH: #10 result in one or two sentences]]
+- **Real sources and summary quality.** [[REFRESH: #14 result in two sentences, naming source kinds only]] [[REFRESH: #10 result in one sentence]]
 
-**How useful was AI-assisted QA?** A review of about 75 fix-round items in three October changes (D-023) found 18 real defects, mostly from live checks and from reasoning about the code; 6 errors in Claude Code's own plans; about 45 tests added only because a deliberately broken copy of the code still passed; and 2 needless changes. [[REFRESH: the same classification for the reviews since 2026-10-21, counted from the test reports]] Two misses repeated: tests with a simulated model passed while the real provider failed (P3), and twice a new preference broke the Docker smoke script because the plan did not list it: CI found it after the merge approval (2026-10-19), and the review's smoke run found it the second time (2026-11-25).
+**How useful was AI-assisted QA?** A review of about 75 fix-round items in three October changes (D-023) found 18 real defects, mostly from live checks and from reasoning about the code; 6 errors in Claude Code's own plans; about 45 tests added only because a deliberately broken copy of the code still passed; and 2 needless changes. [[REFRESH: the same classification for the reviews since 2026-10-21]] Two misses repeated: tests with a simulated model passed while the real provider failed (P3), and twice a new preference broke the Docker smoke script because the plan did not list it; CI found it after the merge approval (2026-10-19), and the review's own smoke run found it the second time (2026-11-25).
 
-## 5. Collaboration and process
+## 9. Collaboration and process
 
-CatchUp is a one-person project, so "team" here means one person and the agents they directed. The roles were fixed in `AGENTS.md`, and each change followed the same path.
+CatchUp is a one-person project, so "team" means me and the agents I directed. The roles were fixed in `AGENTS.md`.
 
 | Role | Who | Responsibilities |
 |---|---|---|
-| Product owner and approver | Zhuoang Tao (the only team member) | sets and changes requirements; chooses between proposals; approves every plan and every merge (sometimes a night's queue in advance); merges the PRs, by hand since mid-November; tests with real sources; presents |
+| Product owner and approver | Zhuoang Tao (the only team member) | sets and changes requirements; chooses between proposals; approves every plan and every merge; merges the PRs; tests with real sources; presents |
 | Planner and reviewer | Claude Code | research, proposals, plans, reviews of every implementation run, live checks, logs, PRs after merge approval |
 | Implementer | Factory Droid | implements approved plans test-first; fix rounds |
 | Independent checkers | helper agents | plan checks, spec reviews, install tests, document reviews |
 
-- **Version control and code review.** Every change since 2026-10-14 went through a pull request ([[REFRESH: merged PR count, and how many PR descriptions link their review results]]). `main` is protected by required checks. The reviews are AI reviews recorded in the repository: each change's test report has a "Review by Claude Code" section, and the AI usage log records the review prompts and results.
-- **Project board.** Issues are the backlog, shown on a GitHub Projects board with Status and Priority: [[REFRESH: board item counts by status, and the public board URL once it is made public]].
+- **Version control and code review.** Every change since 2026-10-14 went through a pull request: 50 merged PRs, 38 of whose descriptions link the change's test report. `main` is protected by required checks, and no merge on it was ever reverted. Each test report has a "Review by Claude Code" section, and the AI usage log records the review prompts and results.
+- **Project board.** Issues are the backlog, on a GitHub Projects board with Status and Priority: 59 items, 56 Done, 2 In Progress (#14, #18), and 1 Todo (#10).
 - **Two gates.** `AGENTS.md`: "Each change stops for the user at two gates only: plan approval and merge approval." Between them, Claude Code runs Droid, reviews every run, and starts fix rounds for confirmed defects without asking.
 
-[[REFRESH: board screenshot, saved in `assets/final/`]]
+# Part 2. Reflection
 
-## 6. Reflection and lessons learned
+## Harnesses and models
 
-**How communicating the business context affected development.** Writing the context down for agents forced it to be precise. "Collect what is new since the last digest" sounded clear, but only a run-by-run table made it testable, and that table decided the data model. "Local only" (D-011) removed hosting and accounts, and turned security into refusing other websites and the local network. "Public sources first", together with the rule to read a source's terms before proposing it, decided how YouTube, X, and Bilibili are supported. The weak link was the success criteria: they were written in the technical specification but never turned into tasks, so no agent worked toward them until the last two weeks.
+Claude Code (Claude Opus 5.5, desktop app) did research, proposals, plans, reviews, live checks, and logs, and started helper agents (also Claude Opus 5.5) for independent checks. Factory Droid (`droid exec`, GPT-6 Sol, later GPT-6.1 Sol) implemented the plans in its own git worktrees. Codex helped with the proposal. Plans and reviews therefore came from a different model than the code they checked.
 
-**Where AI tools were most and least effective.** They were most effective at reviewing: reviews found security flaws in Claude Code's own designs, and fresh helper agents found problems in plans before any code was written (12 real problems in the extension plan, 2026-10-21). Implementation was fast once a plan was right: Droid's first pass over a 14-task interface redesign took about 49 minutes (2026-10-06). They were least effective where reality differed from the plan: simulated-model tests passed while the real provider failed (P3), fix rounds piled up when every surviving mutation looked like work (P4), and first drafts of documents read like internal reports. The adjustments were written into the instructions, not kept in memory: stop and report (P1), test first (P2), a live check for every change (P3), stop rules (P4), a fact-check list (P5), and fixed approval gates (P6).
+## How the agentic setup performed
 
-**What I would do differently.**
+**Guardrails that paid off most.**
 
-- Turn the success criteria into tasks in the first week, especially the summary-quality evaluation (#10).
-- Require a run against the real model before every merge from the first change.
-- Write stop rules for fix rounds before the first long review loop.
-- Keep full research-and-proposal cycles to the planned 6–8 ([[REFRESH: number of archived changes with `research.md`]] were done).
-- Put recurring review lessons, like the smoke-script check, into the plan template where planners read them.
+- **Independent checks before and after each run.** A fresh helper agent found 12 real problems in the extension plan before any code existed (2026-10-21); reviews found security flaws in Claude Code's own designs, such as a page that could make CatchUp send it the stored model key (2026-10-03).
+- **"Stop and report" in every Droid prompt (P1).** Droid stopped twice on self-contradictory plans instead of improvising (2026-10-06).
+- **The Docker smoke test and the live check in every review.** They caught what unit tests could not: a broken smoke script (2026-11-25) and a layout that missed its target by 5 px because of a plan error (#11).
+- **Required CI checks, one change per PR.** No merge on `main` ever had to be reverted.
 
-**Roadmap.** [[REFRESH: open issues at the freeze, with one line each]] Also deferred by decision: Firefox and Safari support for the extension (D-024) and automatic scheduling (out of scope since the proposal).
+**Guardrails that felt like overhead.**
+
+- **Mutation-driven tests.** In October, about 45 of 75 fix-round items were tests added only because a deliberately broken copy of the code still passed; D-023 now records such survivors instead of fixing them.
+- **Full research-and-proposal cycles.** I planned 6–8; 14 changes got one, and several were small enough for the lean path.
+- **Verbatim logs.** 205 AI usage entries are good evidence but cost real time, and Droid paraphrased its own prompt in its log three times (#8, #9, #11) until the prompt asked for "a faithful excerpt of this prompt (quote its real sentences)".
+
+## Leverage, and where I stepped in
+
+The highest leverage was implementation from an approved plan, and review. Droid's first pass over a 14-task interface redesign took about 49 minutes (2026-10-06), and once two approval gates replaced my repeated go-aheads (D-035, P6), a change went from plan approval to a merge-ready PR without me. I stepped in for product decisions and approvals; for anything that needed my accounts or keys (real-source tests, X, model spending); for reading terms of service; for asking course staff about local deployment (D-011); and to stop fix rounds that had started patching earlier patches (P4).
+
+## Recurring failures, and whose limitation they were
+
+| Failure | Example | Model or harness limit, or fixable? |
+|---|---|---|
+| Silent regressions behind a simulated model | 147 tests passed while the real provider returned empty summaries (P3) | fixable, only partly fixed: the required live check uses a stand-in model |
+| Plans that miss a dependent file | a new preference broke the smoke script twice | fixable: list the smoke script in the plan template |
+| Over-engineering in fix rounds | patches on patches; tests for every surviving mutation (P4) | fixable: stop rules (D-023), "re-derive from the invariant" |
+| Context loss | conversations compacted many times; during an 11-day pause, `/tmp` cleanup deleted this report's working copy and plan | harness limit; resume notes and a re-read hook helped, and only committed work survived |
+| Loose instruction following, wrong layout guesses | Droid paraphrasing its prompt; a missed spacing rule (#11) | model limits; caught by literal instructions and measuring in the browser |
+
+## How the business context shaped development
+
+Writing the context down for agents forced it to be precise. "Collect what is new since the last digest" sounded clear, but only a run-by-run table made it testable, and that table decided the data model. "Local only" (D-011) removed hosting and accounts and turned security into refusing other websites and the local network. "Public sources first", with the rule to read a source's terms before proposing it, decided how YouTube, X, and Bilibili are supported. The weak link was the success criteria: written in the technical specification but never turned into tasks, so no agent worked toward them until the last two weeks. The biggest surprise was that agents were more useful as reviewers, of each other and of me, than as code generators: the expensive mistakes were plan errors, and fresh agents with no stake in a plan were best at finding them.
+
+## Not implemented, and only tested against stand-ins
+
+- **Not implemented:** automatic scheduling, change detection on existing pages, Firefox and Safari extensions (D-024), frontend and extension coverage, and a larger summary-quality evaluation than the one in Section 2 (#10). [[REFRESH: open issues at submission, one line each]]
+- **Mocked:** nothing in the product. Tests use a simulated model and no network; live checks use a local stand-in model.
+- **Built but never checked live:** the X API (no real token in any review), Bilibili through a real RSSHub (I chose not to request Bilibili from this machine), and Anthropic with a real key; all three were verified only against invented fixtures or stubs. [[REFRESH: update if #14 tested any of them]]
+
+## What I would do differently
+
+Turn the success criteria into tasks in the first week; require a run against the real model before every merge; write fix-round stop rules before the first long review loop; keep full research cycles to the planned 6–8; put recurring review lessons, such as the smoke-script check, into the plan template; and commit work in progress instead of leaving it in temporary folders.
+
+**Was it worth it?** [[USER: one or two sentences in your own words: was the project rewarding, and were its difficulty and time commitment appropriate?]] For scale: 745 commits between 2026-10-02 and 2026-11-29, 47 changes, and 2,100 automated tests, from one person directing two agents.
+
+**Roadmap.** Scheduling and push delivery, a summary-quality evaluation with real sources, a Firefox extension, and live checks with real providers.
 
 ## Appendix: evidence index
 
@@ -176,10 +272,9 @@ CatchUp is a one-person project, so "team" here means one person and the agents 
 | AI usage: real prompts, outcomes, failures | `docs/process/ai-usage-log.md` |
 | Test reports and reviews per change | `docs/process/test-report-*.md` |
 | Coverage history | `docs/process/coverage-summary.md` |
-| Instructions for both agents | `AGENTS.md` |
+| Instructions for both agents | `AGENTS.md`, `.agents/skills/`, `.githooks/pre-commit` |
 | CI and release workflows | `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `scripts/docker-smoke.sh` |
 | UI prototypes and design reviews | `openspec/changes/archive/2026-10-14-redesign-ui-ux/`, `openspec/changes/archive/2026-11-28-polish-main-screens/` |
 | Earlier deliverables | `docs/proposal.md`, `docs/technical-spec.md`, `docs/alpha-release.md` |
-| Backlog and board | <https://github.com/Zhuoang2/catchup/issues>; [[REFRESH: public board URL]] |
-| Release | [[REFRESH: release URL and image tag]] |
-| Issues cited | #8, #9, #10, #11, #13, #14, #32, #54, #59, #60, #105 |
+| Backlog and board | <https://github.com/Zhuoang2/catchup/issues>, <https://github.com/users/Zhuoang2/projects/1> |
+| Issues cited | #8, #9, #10, #11, #13, #14, #18, #32, #59, #60 |

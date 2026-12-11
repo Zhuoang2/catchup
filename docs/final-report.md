@@ -2,9 +2,9 @@
 
 Zhuoang Tao · CS146S Autumn 2026 · 2026-12-10
 
-**Repository:** <https://github.com/Zhuoang2/catchup> · **Board:** <https://github.com/users/Zhuoang2/projects/1> · **Release:** [[REFRESH: v1.0.0 release URL, or "v0.2.0 (2026-11-15); version 1.0.0 is set on main (PR #109)"]]
+**Repository:** <https://github.com/Zhuoang2/catchup> · **Board:** <https://github.com/users/Zhuoang2/projects/1> · **Release:** latest tag v0.2.0 (2026-11-15, <https://github.com/Zhuoang2/catchup/releases/tag/v0.2.0>); `main` is version 1.0.0 (#109)
 
-*"#68" means issue or pull request 68 in the repository. A date in parentheses points to that day's entry in the AI usage log (`docs/process/ai-usage-log.md`); "D-023" is an entry in the decision log (`docs/process/decision-log.md`). Numbers were measured on `main` at commit 384e22b (2026-11-29, the last feature merge) unless a date says otherwise.*
+*"#68" means issue or pull request 68 in the repository. A date in parentheses points to that day's entry in the AI usage log (`docs/process/ai-usage-log.md`); "D-023" is an entry in the decision log (`docs/process/decision-log.md`). Numbers were measured on `main` at commit 384e22b (2026-11-28, the last feature merge) unless a date says otherwise.*
 
 This report has two parts. Part 1 is the business context and requirements report: who CatchUp is for, what it must do, how it is built, and how the codebase was set up so that coding agents could build it. Part 2 is the reflection on working with those agents.
 
@@ -22,7 +22,7 @@ This report has two parts. Part 1 is the business context and requirements repor
 
 - Open source and self-hosted. There is no hosted service and no account (D-011; course staff confirmed that "Locally deployed is completely fine").
 - Runs are manual. There is no schedule and no push delivery.
-- Public sources and accessible transcripts first. A source type is added only after its terms of service are read (D-013, D-025, D-038).
+- Public sources and accessible transcripts first. The platforms whose terms restrict automated access (YouTube, X, Bilibili) were added only after their terms of service were read (D-013, D-025, D-038).
 
 ## 2. Goals and success criteria
 
@@ -30,11 +30,13 @@ The success criteria were set in the technical specification (2026-10-15).
 
 | Goal | Target | Measured |
 |---|---|---|
-| Nothing missed or repeated | 100% of new items in exactly one digest | [[REFRESH: #14 result: items in the sources vs items in digests, duplicates on the second run]]; automated tests cover a 140-item run, a failed run that loses nothing, and retries |
-| Fast catch-up | a week of 10+ sources in under 2 minutes | [[REFRESH: #14 first-run time, with source and item counts, model, Reasoning and Linked pages settings]] |
-| Faithful summaries | at least 90% of sampled summaries faithful | [[REFRESH: #10: Good / sampled items from the #14 Feedback ratings, compared with the originals by me]] |
-| Affordable | under 2,000 tokens per summarized item | [[REFRESH: #14 tokens in + out ÷ summarized items]] |
+| Nothing missed or repeated | 100% of new items in exactly one digest | **Repeats: none.** On 2026-12-10, two runs over my 13 sources put 52 and 4 items into two digests, with no link or title in both; the second run found new items in 3 sources and nothing new in 10. **Missed: not audited** against the sources by hand; automated tests cover a 140-item run, a failed run that loses nothing, and retries |
+| Fast catch-up | a week of 10+ sources in under 2 minutes | **Met for a capped first run.** 102 s for the first digest: 13 sources of five kinds and 52 items, with Claude Opus 5.5, Reasoning at the provider default, and Linked pages Normal. 9 sources reached the first-run limit of 5 entries from the last 7 days, so this is less than a full week of a busy source. The second run took 32 s |
+| Faithful summaries | at least 90% of sampled summaries faithful | **Met, with a caveat.** 46 of 49 summaries (94%) had no factual error: 26 fully accurate, 20 with minor issues. Five helper agents compared every summary in the first digest with its original, and Claude Code re-checked each error against the source. All checkers ran on Claude Opus 5.5, the model that wrote the summaries, so the check is not independent. All 3 errors were in podcast summaries (3 of 10; none in 39 articles and posts). My own Feedback ratings had marked all 49 Good: the errors show only against the source |
+| Affordable | under 2,000 tokens per summarized item | **Missed.** 5,924 tokens per summarized item on the first run (269,882 in + 20,376 out for 49 summaries) and 7,005 on the second (4 items), about three times the target. The technical specification measured about 1,200 per item on 2026-10-13, with DeepSeek and before linked pages were added (D-020). Use was not broken down per item; long podcast transcripts and linked pages are the likely cause |
 | Easy to start | clean Docker install in under 15 minutes | not timed: a helper agent installed CatchUp from the README alone on a clean system on 2026-11-13 to 11-14 (#13) but did not record the time |
+
+In short: on real sources CatchUp was fast, repeated nothing, and passed a first faithfulness check; it missed the token target; and neither "nothing missed" nor the install time was measured.
 
 ## 3. Requirements
 
@@ -185,13 +187,13 @@ After the first real run (2026-10-03), a passing test suite was not taken as pro
 | Extension | Vitest | 169 | page extraction, popup, connection |
 | Container | `scripts/docker-smoke.sh` | 12 checks | the image starts, migrates, serves the app, keeps data across a restart, leaves secrets out |
 | Live checks | browser and a local stand-in model | every change since 2026-10-21 | the feature works in the running app, on a fresh volume |
-| Real sources | my own sources and model key | [[REFRESH: #14 date and scope, e.g. "one day, N sources of M kinds"]] | Section 2 |
+| Real sources | my own sources and Anthropic key | 2026-12-10: 13 sources of five kinds, two runs; the 49 summaries of the first run checked against their originals | Section 2; `docs/process/test-report-real-sources.md` |
 
 - **Coverage.** Backend statement coverage is 97% (3,943 statements, 111 missed; measured on 2026-12-10 on the report branch, whose code equals 384e22b). Frontend and extension coverage are not measured: neither has a coverage tool, and adding one was left out of this release.
 - **Method.** Each task's test is written first and seen to fail. Each spec scenario is mapped to a test in the change's test report. Reviews then break the code on purpose (mutation testing) and check that the named test fails.
-- **Real sources and summary quality.** [[REFRESH: #14 result in two sentences, naming source kinds only]] [[REFRESH: #10 result in one sentence]]
+- **Real sources and summary quality (#14, #10).** On 2026-12-10 I ran CatchUp with my own Anthropic key on 13 of my own sources: 7 site and blog feeds (two in Chinese), a Bluesky and a Mastodon account, 3 podcasts with published transcripts, and a YouTube channel with captions off. No source check failed in either run, two podcast episodes without a transcript yet were held back to wait for one, and nothing was repeated. The test found one defect: for a short Mastodon post, the post's page returns only a notice to enable JavaScript, that notice is added to the model's input, and 2 of the 3 Mastodon summaries mention it. Each of the 49 summaries in the first digest was then compared with its original: 46 had no factual error, and all 3 errors were in podcast summaries, which are written from automatic transcripts (two of the three from long episodes); two minor issues were names that the transcript had misheard. Details are in `docs/process/test-report-real-sources.md`.
 
-**How useful was AI-assisted QA?** A review of about 75 fix-round items in three October changes (D-023) found 18 real defects, mostly from live checks and from reasoning about the code; 6 errors in Claude Code's own plans; about 45 tests added only because a deliberately broken copy of the code still passed; and 2 needless changes. [[REFRESH: the same classification for the reviews since 2026-10-21]] Two misses repeated: tests with a simulated model passed while the real provider failed (P3), and twice a new preference broke the Docker smoke script because the plan did not list it; CI found it after the merge approval (2026-10-19), and the review's own smoke run found it the second time (2026-11-25).
+**How useful was AI-assisted QA?** A review of about 75 fix-round items in three October changes (D-023) found 18 real defects, mostly from live checks and from reasoning about the code; 6 errors in Claude Code's own plans; about 45 tests added only because a deliberately broken copy of the code still passed; and 2 needless changes. Since D-023 (2026-10-21), 29 changes were reviewed: 19 needed no Droid fix round, 7 needed one, and 3 needed two or three. Their test reports record 35 real defects, 11 plan errors, 108 test-only gaps, and no churn among the fixes (7 churn items were recorded and left alone), plus 85 fixes they do not classify; 67 of the test-only gaps were closed in Claude Code's own review commits rather than in a Droid round. A helper agent counted these from the test reports, and many classes come from the reports' wording rather than an explicit label, so they are approximate. Two misses repeated: tests with a simulated model passed while the real provider failed (P3), and twice a new preference broke the Docker smoke script because the plan did not list it; CI found it after the merge approval (2026-10-19), and the review's own smoke run found it the second time (2026-11-25).
 
 ## 9. Collaboration and process
 
@@ -204,7 +206,7 @@ CatchUp is a one-person project, so "team" means me and the agents I directed. T
 | Implementer | Factory Droid | implements approved plans test-first; fix rounds |
 | Independent checkers | helper agents | plan checks, spec reviews, install tests, document reviews |
 
-- **Version control and code review.** Every change since 2026-10-14 went through a pull request: 50 merged PRs, 38 of whose descriptions link the change's test report. `main` is protected by required checks, and no merge on it was ever reverted. Each test report has a "Review by Claude Code" section, and the AI usage log records the review prompts and results.
+- **Version control and code review.** 54 pull requests were merged in all, and every change since 2026-10-14 went through one: 50 PRs, 38 of whose descriptions link the change's test report. `main` is protected by required checks, and no merge on it was ever reverted. Each test report has a "Review by Claude Code" section, and the AI usage log records the review prompts and results.
 - **Project board.** Issues are the backlog, on a GitHub Projects board with Status and Priority: 59 items, 56 Done, 2 In Progress (#14, #18), and 1 Todo (#10).
 - **Two gates.** `AGENTS.md`: "Each change stops for the user at two gates only: plan approval and merge approval." Between them, Claude Code runs Droid, reviews every run, and starts fix rounds for confirmed defects without asking.
 
@@ -233,6 +235,8 @@ Claude Code (Claude Opus 5.5, desktop app) did research, proposals, plans, revie
 
 The highest leverage was implementation from an approved plan, and review. Droid's first pass over a 14-task interface redesign took about 49 minutes (2026-10-06), and once two approval gates replaced my repeated go-aheads (D-035, P6), a change went from plan approval to a merge-ready PR without me. I stepped in for product decisions and approvals; for anything that needed my accounts or keys (real-source tests, X, model spending); for reading terms of service; for asking course staff about local deployment (D-011); and to stop fix rounds that had started patching earlier patches (P4).
 
+**Notable successes.** 54 pull requests merged and none reverted; on my own sources, a first digest of 13 sources in 102 seconds with 46 of 49 summaries free of factual errors; and, once the two approval gates were in place, changes that went from plan approval to a merge-ready pull request without me.
+
 ## Recurring failures, and whose limitation they were
 
 | Failure | Example | Model or harness limit, or fixable? |
@@ -245,21 +249,23 @@ The highest leverage was implementation from an approved plan, and review. Droid
 
 ## How the business context shaped development
 
-Writing the context down for agents forced it to be precise. "Collect what is new since the last digest" sounded clear, but only a run-by-run table made it testable, and that table decided the data model. "Local only" (D-011) removed hosting and accounts and turned security into refusing other websites and the local network. "Public sources first", with the rule to read a source's terms before proposing it, decided how YouTube, X, and Bilibili are supported. The weak link was the success criteria: written in the technical specification but never turned into tasks, so no agent worked toward them until the last two weeks. The biggest surprise was that agents were more useful as reviewers, of each other and of me, than as code generators: the expensive mistakes were plan errors, and fresh agents with no stake in a plan were best at finding them.
+Writing the context down for agents forced it to be precise. "Collect what is new since the last digest" sounded clear, but only a run-by-run table made it testable, and that table decided the data model. "Local only" (D-011) removed hosting and accounts and turned security into refusing other websites and the local network. "Public sources first", with my standing instruction to Claude Code to read a platform's terms before proposing it, decided how YouTube, X, and Bilibili are supported. The weak link was the success criteria: written in the technical specification but never turned into tasks, so no agent worked toward them until the last two weeks. The biggest surprise was that agents were more useful as reviewers, of each other and of me, than as code generators: the expensive mistakes were plan errors, and fresh agents with no stake in a plan were best at finding them.
 
-## Not implemented, and only tested against stand-ins
+## Not implemented, mocked, and other trouble
 
-- **Not implemented:** automatic scheduling, change detection on existing pages, Firefox and Safari extensions (D-024), frontend and extension coverage, and a larger summary-quality evaluation than the one in Section 2 (#10). [[REFRESH: open issues at submission, one line each]]
+- **Not implemented:** automatic scheduling, change detection on existing pages, Firefox and Safari extensions (D-024), frontend and extension coverage, and a larger summary-quality evaluation than the one in Section 2.
+- **Known defects at submission:** the Mastodon JavaScript notice (Section 8), and token use about three times the target (Section 2). The open issues are #10 and #14, whose results are in Sections 2 and 8, and #18, this report.
 - **Mocked:** nothing in the product. Tests use a simulated model and no network; live checks use a local stand-in model.
-- **Built but never checked live:** the X API (no real token in any review), Bilibili through a real RSSHub (I chose not to request Bilibili from this machine), and Anthropic with a real key; all three were verified only against invented fixtures or stubs. [[REFRESH: update if #14 tested any of them]]
+- **Built but never checked live:** the X API (no real token in any review) and Bilibili through a real RSSHub (I chose not to request Bilibili from this machine); both were verified only against invented fixtures or stubs. Anthropic with a real key was first used live in the real-source test on 2026-12-10.
+- **Other trouble:** sources changed under me: Reddit ended its feeds on 2026-11-13, and YouTube's feeds returned errors for every channel for over 40 minutes during testing (D-013). A `/tmp` cleanup during an 11-day pause deleted this report's working copy; only committed work survived.
 
 ## What I would do differently
 
 Turn the success criteria into tasks in the first week; require a run against the real model before every merge; write fix-round stop rules before the first long review loop; keep full research cycles to the planned 6–8; put recurring review lessons, such as the smoke-script check, into the plan template; and commit work in progress instead of leaving it in temporary folders.
 
-**Was it worth it?** [[USER: one or two sentences in your own words: was the project rewarding, and were its difficulty and time commitment appropriate?]] For scale: 745 commits between 2026-10-02 and 2026-11-29, 47 changes, and 2,100 automated tests, from one person directing two agents.
+**Was it worth it?** [[USER: one or two sentences in your own words: was the project rewarding, and were its difficulty and time commitment appropriate?]] For scale: 745 commits between 2026-10-02 and 2026-11-28, 47 changes, and 2,100 automated tests, from one person directing two agents.
 
-**Roadmap.** Scheduling and push delivery, a summary-quality evaluation with real sources, a Firefox extension, and live checks with real providers.
+**Roadmap.** Cut token use (shorter transcript input, fewer linked pages); skip page text that only asks for JavaScript, which fixes the Mastodon defect; scheduling and push delivery; a larger summary-quality evaluation with real sources; a Firefox extension; and live checks with real providers.
 
 ## Appendix: evidence index
 

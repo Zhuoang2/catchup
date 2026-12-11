@@ -30,8 +30,8 @@ pre code { font-size: inherit; }
 img { max-width: 100%; display: block; margin: 6pt auto 2pt; border: 0.5pt solid #d0d0d0; }
 img[src*="screen-"] { max-width: 78%; }
 p:has(> img) { break-inside: avoid; break-after: avoid; margin-bottom: 0; }
-div.pair { display: flex; gap: 8pt; break-inside: avoid; }
-div.pair img { width: calc(50% - 4pt); max-width: none; margin: 6pt 0 2pt; }
+div.pair { display: flex; gap: 8pt; align-items: flex-start; break-inside: avoid; }
+div.pair img { width: calc(50% - 4pt); height: auto; max-width: none; margin: 6pt 0 2pt; }
 a { color: #0b5cad; text-decoration: none; }
 """
 html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>CatchUp: Final Report</title>

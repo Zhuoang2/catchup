@@ -11,7 +11,7 @@
 - Run 1 succeeded in 102 s (checks 17.2 s, context 16.4 s, summaries 51.9 s, grouping 16.3 s).
 - Source checks: 12 with new items, 1 with nothing new, 0 failed. Two podcast episodes had no transcript yet and were held back to wait for one.
 - Digest 1: 52 items, 49 summaries and 3 creator updates (the YouTube channel, captions off), 52 different links, 8 topics. 37 linked pages were read.
-- Each new source contributed at most its 5 newest entries from the last 7 days (`first_add_days` and `first_add_max` in `backend/src/catchup/config.py`).
+- Each new source contributed at most its 5 newest entries from the last 7 days (`first_add_days` and `first_add_max` in `backend/src/catchup/config.py`). 9 of the 12 sources with items in digest 1 contributed exactly 5, so they reached that limit; the others contributed 3, 3, and 1.
 - Tokens: 269,882 in and 20,376 out, 290,258 in total: 5,924 per summarized item.
 
 ## Run 2: the next digest

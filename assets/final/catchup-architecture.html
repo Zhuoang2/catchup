@@ -1,0 +1,142 @@
+<!doctype html>
+<!--
+  Architecture figure for docs/final-report.md (the system on the frozen commit).
+  Based on assets/catchup-architecture.html, the technical specification's figure (2026-10-15), which stays unchanged.
+  Render at twice the size (3200 x 1540) with a local Chrome, from the repository root:
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu --hide-scrollbars \
+      --force-device-scale-factor=2 --window-size=1600,770 \
+      --screenshot="$PWD/assets/final/catchup-architecture.png" "file://$PWD/assets/final/catchup-architecture.html"
+-->
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: #ffffff; }
+  body { width: 1600px; height: 770px; font-family: "Roboto", "Helvetica Neue", Arial, sans-serif; }
+  svg text { font-family: inherit; }
+</style></head>
+<body>
+<svg width="1600" height="770" viewBox="0 0 1600 770" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1597a6"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #1f3b63; stroke-width: 2.5; }
+      .soft { fill: #f3f8fb; stroke: #9db7cc; stroke-width: 2; }
+      .zone { fill: none; stroke: #9db7cc; stroke-width: 2; stroke-dasharray: 9 7; }
+      .title { font-size: 25px; font-weight: 700; fill: #1f3b63; }
+      .label { font-size: 19px; fill: #3a4a5c; }
+      .stage { font-size: 19px; fill: #3a4a5c; text-anchor: middle; }
+      .tag { font-size: 17px; font-weight: 700; fill: #1597a6; letter-spacing: 1px; }
+      .link { stroke: #1597a6; stroke-width: 2.5; fill: none; }
+      .note { font-size: 16px; fill: #1597a6; }
+      .aux { stroke: #1597a6; stroke-width: 2; fill: none; stroke-dasharray: 7 5; }
+      .llm { fill: #f0fafb; stroke: #1597a6; stroke-width: 3.5; }
+      .step { fill: #1597a6; }
+      .stepnum { font-size: 17px; font-weight: 700; fill: #ffffff; }
+      .llmtag { font-size: 15px; font-weight: 700; fill: #ffffff; letter-spacing: 1px; }
+    </style>
+  </defs>
+
+  <!-- Browser -->
+  <text x="30" y="44" class="tag">USER'S BROWSER</text>
+  <rect x="30" y="62" width="356" height="250" rx="14" class="box"/>
+  <text x="52" y="102" class="title">React app (PWA)</text>
+  <text x="52" y="138" class="label">Latest · Sources · History</text>
+  <text x="52" y="164" class="label">Digest · Settings · Bookmarks</text>
+  <text x="52" y="190" class="label">Likes, feedback, top N items</text>
+  <text x="52" y="216" class="label">Targets WCAG 2.1 AA (axe)</text>
+  <rect x="46" y="246" width="324" height="50" rx="10" class="soft"/>
+  <text x="62" y="278" class="label">Service worker: offline page only</text>
+
+  <rect x="30" y="340" width="356" height="180" rx="14" class="box"/>
+  <text x="52" y="380" class="title">Browser extension</text>
+  <text x="52" y="414" class="label">Chrome and Edge</text>
+  <text x="52" y="440" class="label">Follow this site</text>
+  <text x="52" y="466" class="label">Add this page to the next digest</text>
+  <text x="52" y="492" class="label">Token from Settings</text>
+
+  <!-- Container zone -->
+  <text x="450" y="44" class="tag">ONE LOCAL CONTAINER (OR SOURCE CHECKOUT)</text>
+  <rect x="440" y="58" width="760" height="694" rx="18" class="zone"/>
+
+  <!-- FastAPI -->
+  <rect x="470" y="78" width="700" height="140" rx="14" class="box"/>
+  <text x="492" y="114" class="title">FastAPI backend</text>
+  <text x="492" y="148" class="label">JSON API under /api · answers only localhost · one error envelope</text>
+  <text x="492" y="174" class="label">Refuses cross-site writes; the extension sends its own token</text>
+  <text x="492" y="200" class="label">Serves the built app, manifest, service worker, and offline page</text>
+
+  <!-- Runner -->
+  <rect x="470" y="238" width="700" height="292" rx="14" class="box"/>
+  <text x="492" y="276" class="title">Digest runner (background thread, one run at a time)</text>
+  <g>
+    <rect x="492" y="296" width="117" height="54" rx="9" class="soft"/><text x="550.5" y="330" class="stage">Collect</text>
+    <rect x="627" y="296" width="117" height="54" rx="9" class="soft"/><text x="685.5" y="330" class="stage">Context</text>
+    <rect x="762" y="296" width="117" height="54" rx="9" class="soft"/><text x="820.5" y="330" class="stage">Summarize</text>
+    <rect x="897" y="296" width="117" height="54" rx="9" class="soft"/><text x="955.5" y="330" class="stage">Group</text>
+    <rect x="1032" y="296" width="117" height="54" rx="9" class="soft"/><text x="1090.5" y="330" class="stage">Save</text>
+    <path d="M609 323 H625" class="link" marker-end="url(#arrow)"/>
+    <path d="M744 323 H760" class="link" marker-end="url(#arrow)"/>
+    <path d="M879 323 H895" class="link" marker-end="url(#arrow)"/>
+    <path d="M1014 323 H1030" class="link" marker-end="url(#arrow)"/>
+  </g>
+  <text x="492" y="386" class="label">Sources: blog and social feeds, podcast transcripts,</text>
+  <text x="492" y="412" class="label">YouTube captions (opt-in), X, Bilibili via RSSHub, saved pages</text>
+  <text x="492" y="446" class="label">Linked pages and author replies: Off · Shallow · Normal · Deep</text>
+  <text x="492" y="472" class="label">Up to 3 images per item, shown from their source sites</text>
+  <text x="492" y="506" class="label">safe_fetch: public addresses only, pinned connections, robots.txt</text>
+
+  <!-- Storage -->
+  <rect x="470" y="556" width="340" height="174" rx="14" class="box"/>
+  <text x="492" y="594" class="title">SQLite + Alembic</text>
+  <text x="492" y="628" class="label">Sources, items, checks, runs</text>
+  <text x="492" y="654" class="label">Immutable digest snapshots</text>
+  <text x="492" y="680" class="label">Settings and saved pages</text>
+  <text x="492" y="706" class="label">Key encrypted (Fernet)</text>
+
+  <!-- Model client -->
+  <rect x="830" y="556" width="340" height="174" rx="14" class="llm"/>
+  <rect x="1096" y="568" width="58" height="26" rx="6" class="step"/><text x="1106" y="587" class="llmtag">LLM</text>
+  <text x="852" y="594" class="title">Model client</text>
+  <text x="852" y="628" class="label">OpenAI-compatible or Anthropic</text>
+  <text x="852" y="654" class="label">JSON output, sized to context</text>
+  <text x="852" y="680" class="label">Reasoning: default · Low · Off</text>
+  <text x="852" y="706" class="label">Used by runs, Test connection</text>
+
+  <!-- External -->
+  <text x="1250" y="44" class="tag">INTERNET</text>
+  <rect x="1250" y="238" width="310" height="292" rx="14" class="box"/>
+  <text x="1272" y="276" class="title">Public sources</text>
+  <text x="1272" y="312" class="label">Blog and site feeds</text>
+  <text x="1272" y="340" class="label">Linked pages (robots.txt)</text>
+  <text x="1272" y="368" class="label">Bluesky, Mastodon feeds</text>
+  <text x="1272" y="396" class="label">Podcast transcripts</text>
+  <text x="1272" y="424" class="label">YouTube captions (opt-in)</text>
+  <text x="1272" y="452" class="label">X API (user's own token)</text>
+  <text x="1272" y="480" class="label">RSSHub run by the user</text>
+  <text x="1272" y="508" class="label">for Bilibili uploaders</text>
+  <rect x="1250" y="556" width="310" height="174" rx="14" class="box"/>
+  <text x="1272" y="594" class="title">Model provider</text>
+  <text x="1272" y="628" class="label">User's own API key</text>
+  <text x="1272" y="654" class="label">OpenAI-compatible,</text>
+  <text x="1272" y="680" class="label">e.g. DeepSeek</text>
+  <text x="1272" y="706" class="label">or Anthropic</text>
+
+  <!-- Links -->
+  <path d="M388 146 H468" class="link" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  <path d="M388 430 H412 V190 H468" class="link" marker-end="url(#arrow)"/>
+  <path d="M820 218 V236" class="link" marker-end="url(#arrow)"/>
+  <path d="M470 206 H456 V643 H468" class="link" marker-end="url(#arrow)"/>
+  <path d="M640 530 V554" class="link" marker-end="url(#arrow)"/>
+  <path d="M1000 530 V554" class="link" marker-end="url(#arrow)"/>
+  <path d="M1170 384 H1248" class="link" marker-end="url(#arrow)"/>
+  <path d="M1170 643 H1248" class="link" marker-end="url(#arrow)"/>
+  <path d="M1170 120 H1405 V236" class="aux" marker-end="url(#arrow)"/>
+  <text x="1262" y="110" class="note">preview</text>
+
+  <circle cx="428" cy="146" r="14" class="step"/><text x="428" y="152" text-anchor="middle" class="stepnum">1</text>
+  <circle cx="1209" cy="384" r="14" class="step"/><text x="1209" y="390" text-anchor="middle" class="stepnum">2</text>
+  <circle cx="1209" cy="643" r="14" class="step"/><text x="1209" y="649" text-anchor="middle" class="stepnum">3</text>
+  <circle cx="606" cy="543" r="14" class="step"/><text x="606" y="549" text-anchor="middle" class="stepnum">4</text>
+</svg>
+</body></html>

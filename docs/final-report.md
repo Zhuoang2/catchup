@@ -2,7 +2,7 @@
 
 Zhuoang Tao · CS146S Autumn 2026 · 2026-12-10
 
-**Repository:** <https://github.com/Zhuoang2/catchup> · **Board:** <https://github.com/users/Zhuoang2/projects/1> · **Release:** latest tag v0.2.0 (2026-11-15, <https://github.com/Zhuoang2/catchup/releases/tag/v0.2.0>); `main` is version 1.0.0 (#109)
+**Repository:** <https://github.com/Zhuoang2/catchup> · **Board:** <https://github.com/users/Zhuoang2/projects/1> · **Release:** v1.0.0 (2026-12-10, commit 384e22b), <https://github.com/Zhuoang2/catchup/releases/tag/v1.0.0>
 
 *"#68" means issue or pull request 68 in the repository. A date in parentheses points to that day's entry in the AI usage log (`docs/process/ai-usage-log.md`); "D-023" is an entry in the decision log (`docs/process/decision-log.md`). Numbers were measured on `main` at commit 384e22b (2026-11-28, the last feature merge) unless a date says otherwise.*
 
@@ -174,7 +174,7 @@ AGENTS.md, "Fix rounds and when to stop (D-023, decided 2026-10-21)":
 | Automated testing | test-first with the `tdd` skill (D-016); tests use a simulated model and no network; reviews break the code on purpose to find tests that cannot fail | Section 8; test reports in `docs/process/` |
 | Code review and quality assurance | after every Droid run, Claude Code's `/code-review` for bugs and a helper agent that checks the diff against the spec; before every Droid run, a fresh helper agent checks the task list for false assumptions (D-023) | a review caught a page that could make CatchUp send it the stored model key (2026-10-03); research for the extension found that any website could start a paid run (#59) |
 | UI/UX prototyping | five HTML prototype directions, a design brief, and a design review; the chosen direction C7 was ported into a hand-written CSS design system (D-015); icon options compared at 16 px (D-039). For the final polish (#11, D-047), a helper agent reviewed the running app (18 usability and 7 accessibility findings, each checked by Claude Code), and two proposals were prototyped as CSS and JavaScript injected into the running app and measured: the chosen one moved the newest digest's first topic from 562 to 441 px below the top of a 1440 × 900 window (target 450 px) | `openspec/changes/archive/2026-10-14-redesign-ui-ux/`, `openspec/changes/archive/2026-11-28-polish-main-screens/` |
-| CI/CD and deployment | Droid wrote the CI and release workflows from approved plans; tagged releases publish a multi-architecture image to GHCR; a helper agent installed CatchUp from the README alone on a clean system (#13) | `.github/workflows/`; releases v0.1.0 (2026-10-04) and v0.2.0 (2026-11-15) |
+| CI/CD and deployment | Droid wrote the CI and release workflows from approved plans; tagged releases publish a multi-architecture image to GHCR; a helper agent installed CatchUp from the README alone on a clean system (#13) | `.github/workflows/`; releases v0.1.0 (2026-10-04), v0.2.0 (2026-11-15), and v1.0.0 (2026-12-10) |
 
 ## 8. Testing and quality
 
@@ -263,7 +263,7 @@ Writing the context down for agents forced it to be precise. "Collect what is ne
 
 Turn the success criteria into tasks in the first week; require a run against the real model before every merge; write fix-round stop rules before the first long review loop; keep full research cycles to the planned 6–8; put recurring review lessons, such as the smoke-script check, into the plan template; and commit work in progress instead of leaving it in temporary folders.
 
-**Was it worth it?** [[USER: one or two sentences in your own words: was the project rewarding, and were its difficulty and time commitment appropriate?]] For scale: 745 commits between 2026-10-02 and 2026-11-28, 47 changes, and 2,100 automated tests, from one person directing two agents.
+**Was it worth it?** Yes. I enjoyed building CatchUp, and it was rewarding to end the quarter running it on my own sources. The difficulty and time commitment felt right for a quarter-long project: the challenge was less in writing code than in specifying and checking what the agents built. For scale: 745 commits between 2026-10-02 and 2026-11-28, 47 changes, and 2,100 automated tests, from one person directing two agents.
 
 **Roadmap.** Cut token use (shorter transcript input, fewer linked pages); skip page text that only asks for JavaScript, which fixes the Mastodon defect; scheduling and push delivery; a larger summary-quality evaluation with real sources; a Firefox extension; and live checks with real providers.
 
